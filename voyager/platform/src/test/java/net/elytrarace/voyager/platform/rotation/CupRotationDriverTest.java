@@ -17,6 +17,8 @@ import net.elytrarace.voyager.race.rotation.CupRotationStore;
 
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -171,6 +173,28 @@ class CupRotationDriverTest {
         assertThat(fixture.holder.promoteForNewRound().cup().key().asString()).isEqualTo(ALPHA);
         assertThat(fixture.worlds.events).isEmpty();
         assertThat(fixture.store.written).isEmpty();
+    }
+
+    /**
+     * Reflection is used on purpose: the bug is a JMM visibility race between the server tick, which writes the fields, and
+     * Minestom's async configuration thread, which reads them through {@code upcoming()}, {@code rotates()} and
+     * {@code armedName()}. No deterministic test can make that race happen, so this pins the published-state contract
+     * instead: both fields must be {@code volatile}. Only a reflective check can see the modifier.
+     */
+    @Test
+    void theRotationAndUpcomingFieldsArePublishedAcrossThreads() throws NoSuchFieldException {
+        Field rotation = CupRotationDriver.class.getDeclaredField("rotation");
+        Field upcoming = CupRotationDriver.class.getDeclaredField("upcoming");
+
+        assertThat(Modifier.isVolatile(rotation.getModifiers()))
+                .as("CupRotationDriver.rotation must be volatile: upcoming()/rotates()/armedName() are read from the "
+                        + "async configuration thread (AsyncPlayerConfigurationEvent), not the tick thread that writes it")
+                .isTrue();
+        assertThat(Modifier.isVolatile(upcoming.getModifiers()))
+                .as("CupRotationDriver.upcoming must be volatile: upcoming() is read from the async configuration "
+                        + "thread (AsyncPlayerConfigurationEvent), not the tick thread that writes it, so a joining "
+                        + "racer could see a stale armed cup and land in a released world")
+                .isTrue();
     }
 
     private static RotationPlan plan(List<String> rotation, String boot, Set<String> skipped) {
