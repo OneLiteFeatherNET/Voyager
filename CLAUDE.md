@@ -206,94 +206,61 @@ so they never ran.
 
 The old tree's rules remain in `legacy/server/src/test/java/net/elytrarace/arch/`, unchanged.
 
-## Agent Team Workflow (MANDATORY)
+## Agent Team
 
-**Every non-trivial task MUST involve the Agent Team.** Do not work alone — delegate to specialized agents and run them in parallel where possible.
+Voyager is built by a studio of seventeen agents, led by a game director and a producer, that turns the owner's playtest feedback into specs, code and docs behind automated gates. Agent files live in `.claude/agents/`; `python3 scripts/check-agent-team.py` checks them. See `docs/guides/how-to-use-the-agent-team.md`.
 
-### Always-Active Agents
+| Agent | Use it for |
+|---|---|
+| `voyager-game-director` | Vision, product principles, level B decisions, the direction section of the daily report |
+| `voyager-producer` | Feedback triage and ranking, decision levels, daily report status, release checklist, error-rate report |
+| `voyager-game-designer` | Design brief: rules, scoring, balancing, core loop, player-psychology review |
+| `voyager-level-designer` | Cups, map catalogue entries, ring values, reference times, player-facing texts |
+| `voyager-spec-writer` | OpenSpec proposal, specs, design and tasks |
+| `voyager-researcher` | Technical research with sources and confidence tiers |
+| `voyager-genre-researcher` | How other racing games and minigames solve a problem, and why |
+| `voyager-vanilla-reference` | Vanilla mechanics and protocol, cited from decompiled source |
+| `voyager-player-insights` | Grouped feedback, recurring problems, evidence strength |
+| `voyager-tech-lead` | Module boundaries, ADRs, fitness rules, technical feasibility |
+| `voyager-gameplay-developer` | Race, ring, scoring, physics and cup code with tests |
+| `voyager-platform-developer` | Minestom adapters, HUD, persistence, setup server, with tests |
+| `voyager-test-engineer` | Game-rule tests, regression tests for feedback bugs, test quality |
+| `voyager-ops-engineer` | CI, CloudNet deployment, tick budget, heap, JVM flags |
+| `voyager-tech-reviewer` | Review of a document or diff against the code, each claim with `file:line` |
+| `voyager-red-team` | Verdict per claim and finding: confirmed, refuted or unverifiable |
+| `voyager-docs-writer` | Diátaxis docs, changelog, patch notes, community posts, team memory curation |
 
-For every significant task, these four agents MUST be involved:
+### Stage skills
 
-1. **Compass** (`voyager-product-manager`) — Tracks the task as a ticket, defines acceptance criteria, validates the result matches requirements. **Can request creation of new agents or skills** by delegating to `voyager-agent-architect` or `voyager-skill-creator` — but MUST ask the user for approval first before any new agent/skill is created.
-2. **Pulse** (`voyager-game-psychologist`) — Reviews every gameplay and design decision for player retention, flow state, and engagement. Ensures features are psychologically optimized.
-3. **Scribe** (`voyager-tech-writer`) — Documents every change in `docs/` (English), updates migration status, writes ADRs for decisions
-4. **Lumen** (`voyager-scientist`) — Records the work in `docs/research/` (English, research paper style), documents methodology, findings, and rationale
+| Skill | Runs when |
+|---|---|
+| `feedback` | The owner drops free-text feedback after a play session |
+| `digest` | Once a day, at the end of a working session or on request; produces the daily report |
+| `decide` | Level C questions are open, or the owner asks; presents them in one batch |
+| `rnd-review` | A proposal, requirements document or story set is ready for review |
+| `slice` | A proposal is merged, or a level A bug needs a fix; Red/Green TDD in a worktree |
+| `release` | The main branch is release-ready |
 
-### Domain Agents (use as needed)
+### Model rule
 
-Each agent has a codename (persona) used in agent-to-agent references; invoke via the `voyager-*` ID.
+Haiku works behind gates (tests, fitness rules, the agent check). Sonnet does the work where judgement decides and no gate exists. Opus runs only the red team, once per review, at the end.
 
-| Codename | Agent ID | When to use |
-|---|---|---|
-| Flightplan | `voyager-project-manager` | Sprint planning, WIP, velocity, risk register, release checklists, dependency graph |
-| Atlas | `voyager-architect` | Architecture decisions, system design, module boundaries |
-| Helix | `voyager-minestom-expert` | Any Minestom API code, instance management, events |
-| Bedrock | `voyager-minecraft-expert` | Vanilla mechanics, elytra physics, protocol, collision |
-| Drift | `voyager-game-designer` | Gameplay loops, balancing, ring/map/cup design, feedback timing |
-| Thrust | `voyager-game-developer` | Physics code, ring collision, scoring, cup system, game loop |
-| Origami | `voyager-paper-expert` | Setup plugin, Paper API, FastAsyncWorldEdit |
-| Vault | `voyager-database-expert` | Hibernate entities, repositories, queries, schema changes |
-| Hangar | `voyager-devops-expert` | CI/CD, GitHub Actions, CloudNet v4, Docker, deployment |
-| Scout | `voyager-researcher` | Deep research before decisions (Context7, WebSearch, WebFetch) |
-| Forge | `voyager-senior-backend` | Services, repositories, Java patterns, adapters |
-| Lattice | `voyager-senior-ecs` | ECS components/systems, EntityManager, game loop, tick budgets |
-| Quench | `voyager-senior-testing` | JUnit 5 tests, coverage, test architecture |
-| Vector | `voyager-math-physics` | 3D geometry, collision algorithms, splines, formulas |
-| Piston | `voyager-java-performance` | JVM tuning, GC, profiling, benchmarks |
-| Spark | `voyager-junior-creative` | Creative solutions, prototypes, edge cases, wild ideas |
-| Glint | `voyager-junior-frontend` | Scoreboards, BossBars, actionbar, sounds, particles |
-| Beacon | `voyager-social-media` | Community posts, announcements, changelogs |
-| Anvil | `voyager-skill-creator` | Creating reusable slash-command skills |
-| Loom | `voyager-agent-architect` | Creating or improving agents |
+### Team memory
 
-### Workflow Pattern
+`.claude/agent-memory/team/` holds lessons that no spec, ADR or reference page records. Every agent reads its `MEMORY.md` at the start of a task. Only `voyager-docs-writer` writes there; other agents end their output with "Lesson candidates".
 
-```
-1. PLAN    — Product Manager defines scope + Architect designs approach
-2. RESEARCH — Researcher gathers current docs/info via Context7 + WebSearch
-3. IMPLEMENT — Domain experts write code in parallel where possible
-4. DOCUMENT — Tech Writer + Scientist document in parallel (both English)
-5. VALIDATE — Tests run, Product Manager checks acceptance criteria
-```
+### Decisions
 
-### Skill Creation (Proactive)
+`docs/reference/decision-policy.md` holds the vision, the red lines and the full policy. In short:
 
-When you notice a task or workflow that is repeated or could be reused, **proactively create a Skill** for it using the `voyager-skill-creator` agent. Skills are stored in `.claude/skills/` and callable as slash-commands.
+- **Level A:** the studio decides and a session merges once the gates are green (docs, tests, bug fixes inside a merged spec, tuning inside the director's ranges).
+- **Level B:** the director decides after consulting game design, the tech lead and the red team; the owner may veto within 48 hours of the daily report that lists it (new features, mechanics, rule changes, a new map in a cup, cross-slice refactors).
+- **Level C:** the owner decides, through `decide` (breaking releases, cost, privacy, public communication, vision, red lines, widening a level).
 
-**Trigger for skill creation:**
-- A workflow was executed more than once
-- A complex multi-step process could be simplified into one command
-- The user asks for something that could become a reusable pattern
-- A common validation, build, or deployment step is needed repeatedly
+### Delegation
 
-**Always ask the user:** "Soll ich dafuer einen Skill erstellen?" — then create it if confirmed.
+The main session delegates to the agents above, then reviews every diff and the test results before reporting. Work that changes code or specs follows the commit and PR rules of the global instructions.
 
-### Human in the Loop (ALWAYS)
+### Skill creation
 
-The user MUST be consulted at every significant decision point. Never assume — always ask.
-
-**Mandatory checkpoints (always ask before proceeding):**
-- Before starting a new milestone or epic
-- Before choosing between alternative approaches (present options with pro/contra)
-- Before making architecture decisions (ADRs must be approved)
-- Before deleting, renaming, or restructuring existing code
-- Before creating PRs or commits that affect shared modules
-- When an implementation deviates from the original plan
-- When a blocker or unexpected issue is discovered
-- When test results reveal unexpected behavior
-
-**How to ask:**
-- Use `AskUserQuestion` with clear options and descriptions
-- Present trade-offs transparently (pro/contra for each option)
-- Give a recommendation but let the user decide
-- If the user says "mach einfach" / "just do it", proceed autonomously until the next major checkpoint
-
-### Rules
-
-- **Parallel execution**: Launch independent agents simultaneously, not sequentially
-- **Human in the Loop**: Ask the user at every decision point — do not assume (see checkpoints above)
-- **Research first**: Always check current docs (Context7) before writing code
-- **Document everything**: No implementation without matching documentation
-- **Test everything**: No code change without tests
-- **Skill creation**: Proactively suggest and create skills for repeated workflows
-- **Transparency**: Always explain what agents are doing and why
+When a workflow repeats, suggest a skill in `.claude/skills/`. A new agent or skill needs the owner's approval first (level C).
