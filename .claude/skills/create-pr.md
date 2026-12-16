@@ -15,7 +15,7 @@ Open a GitHub pull request for the current branch against `main`, following the 
 - The PR body MUST be written in **English** — never German, even though the template headings are in German.
 - The PR body MUST follow the template structure from `.github/pull_request_template.md` (reproduced below).
 - The footer of the PR body must include the referral link `https://claude.ai/referral/m5Ak2Sa7aQ`.
-- Agent team members Compass, Scribe, Lumen, and Pulse are always involved in significant changes — mention their involvement in the PR body where relevant.
+- Decisions follow the decision policy in `docs/reference/decision-policy.md`; state the decision level (A, B or C) in the PR body where relevant.
 
 ## Steps
 
