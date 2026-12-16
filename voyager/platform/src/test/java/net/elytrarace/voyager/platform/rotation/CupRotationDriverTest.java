@@ -179,10 +179,11 @@ class CupRotationDriverTest {
      * Reflection is used on purpose: the bug is a JMM visibility race between the server tick, which writes the fields, and
      * Minestom's async configuration thread, which reads them through {@code upcoming()}, {@code rotates()} and
      * {@code armedName()}. No deterministic test can make that race happen, so this pins the published-state contract
-     * instead: both fields must be {@code volatile}. Only a reflective check can see the modifier.
+     * instead: both fields must be {@code volatile}. Only a reflective check can see the modifier. It pins the mechanism, not
+     * the behaviour, and proves no visibility by itself.
      */
     @Test
-    void theRotationAndUpcomingFieldsArePublishedAcrossThreads() throws NoSuchFieldException {
+    void theRotationAndUpcomingFieldsAreDeclaredVolatile() throws NoSuchFieldException {
         Field rotation = CupRotationDriver.class.getDeclaredField("rotation");
         Field upcoming = CupRotationDriver.class.getDeclaredField("upcoming");
 
