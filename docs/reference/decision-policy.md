@@ -4,22 +4,24 @@ This page states who may decide what in the Voyager studio, how the owner can ov
 
 ## Vision
 
-Status: draft, awaiting owner approval (level C).
+Status: approved by the owner on 2026-12-16.
 
 Voyager is an elytra racing game for Minecraft. Players fly through rings, race a cup of maps and want to fly the next run. A race is easy to start, fair to lose and quick to restart.
 
 ## Product principles
 
-Status: draft, awaiting owner approval (level C).
+Status: approved by the owner on 2026-12-16.
 
-1. Finish order decides placement.
+1. Finish order decides placement; time decides the medal.
 2. A solo player can always race.
 3. No player waits on an inactive one.
 4. Every run gives a reason to fly the next one.
 
+Known conflict with principle 1: the current placement bonus ranks the racers by the map score total, not by finish order. The code is `voyager/race/src/main/java/net/elytrarace/voyager/race/scoring/PlacementBonus.java`. Aligning it with principle 1 is a rule change at level B, and it needs an OpenSpec proposal before any code changes.
+
 ## Red lines
 
-Status: draft, awaiting owner approval (level C).
+Status: approved by the owner on 2026-12-16.
 
 No agent may cross these lines, and no decision level can approve it except the owner changing this page:
 
