@@ -15,6 +15,7 @@
 
 - [ ] 3.1 Move the notes of `voyager-tech-writer` and `voyager-scientist` into `.claude/agent-memory/voyager-docs-writer/` with `git mv`. Merge the two `MEMORY.md` indexes, and flag the legacy-ECS notes as history in their first line.
 - [ ] 3.2 Keep `.claude/agent-memory/voyager-researcher/` and confirm that its index still resolves.
+- [ ] 3.3 Create `.claude/agent-memory/team/MEMORY.md` (design.md D12) with the note format and no notes yet.
 
 ## 4. The seventeen agents (each step turns part of the check green)
 

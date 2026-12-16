@@ -43,7 +43,7 @@ Non-goals:
 | Lead | `voyager-game-director` | Vision, product principles, level B decisions, the direction section of the daily report; writes a decision record per decision | new; vision part of `voyager-product-manager` | sonnet | high | no (writes decision records and `design.md` answers) | — |
 | Lead | `voyager-producer` | Feedback triage, ranking, WIP limits, decision levels, daily report (status part), release checklist, error-rate report | `voyager-product-manager`, `voyager-project-manager` | haiku | high | no (also `Bash` for `gh`) | — |
 | Design | `voyager-game-designer` | Design brief: rules, scoring, balancing, core loop, player-psychology checklist review | `voyager-game-designer`, `voyager-game-psychologist`, `voyager-junior-creative` | sonnet | high | yes | — |
-| Design | `voyager-level-designer` | Map and cup review: ring line, difficulty curve, reference times, cup order | new; map part of `voyager-game-designer` | haiku | high | yes | — |
+| Design | `voyager-level-designer` | Content author: cups, map catalogue entries, ring values, medal and reference times, player-facing texts (`voyager/server/src/main/resources/{cups,maps}` and the message bundles); every change passes `validateCatalog` | new; map part of `voyager-game-designer` | haiku | high | no (catalogue and message bundles only) | — |
 | Design | `voyager-spec-writer` | OpenSpec proposal, specs (EARS, MoSCoW), design, tasks | spec part of `voyager-product-manager` | haiku | high | no (`openspec/` only) | — |
 | Research | `voyager-researcher` | Technical research report with sources and confidence tiers | `voyager-researcher` | haiku | medium | `Edit`, `Bash` denied | — |
 | Research | `voyager-genre-researcher` | Genre report: how other racing games and minigames solve a problem, and why | new | sonnet | medium | yes | — |
@@ -56,7 +56,7 @@ Non-goals:
 | Engineering | `voyager-ops-engineer` | CI, CloudNet deployment, tick budget, heap, JVM flags | `voyager-devops-expert`, `voyager-java-performance` | haiku | high | no | java-style |
 | Quality | `voyager-tech-reviewer` | Review of a document or diff against the code, each claim with `file:line` | new | sonnet | high | yes | java-style |
 | Quality | `voyager-red-team` | Verdict per claim and finding: `confirmed`, `refuted` or `unverifiable`, with a citation | new | opus | high | yes | — |
-| Community | `voyager-docs-writer` | Diátaxis docs, changelog, player-facing patch notes, community posts | `voyager-tech-writer`, `voyager-scientist`, `voyager-social-media` | haiku | medium | no (`docs/` only) | — |
+| Community | `voyager-docs-writer` | Diátaxis docs, changelog, player-facing patch notes, community posts; curator of the team memory (D12) | `voyager-tech-writer`, `voyager-scientist`, `voyager-social-media` | haiku | medium | no (`docs/` only) | — |
 
 Read-only means `disallowedTools: Edit, Write, Bash`. Path limits, such as `openspec/` only, cannot be expressed in the tool list. They are prompt rules, and the check does not enforce them.
 
@@ -102,13 +102,14 @@ Two `MEMORY.md` index files merge into one `voyager-docs-writer/MEMORY.md`, with
 2. `model` equals the D1 model map, and `effort` is present and in the allowed set.
 3. `description` has at most 60 words.
 4. `memory` equals `project`.
-5. The seven read-only agents deny `Edit`, `Write` and `Bash` through `disallowedTools`.
+5. The six read-only agents deny `Edit`, `Write` and `Bash` through `disallowedTools`.
 6. The six agents marked `java-style` in D1 list it under `skills`.
 7. Agent bodies and the `CLAUDE.md` agent section contain no persona codename. Historical docs are excluded.
 8. The `CLAUDE.md` team table lists each agent file exactly once, and no other identifier.
 9. `.claude/agents/` holds exactly the seventeen names.
 10. Every `voyager-*` identifier in the stage skills (D8) names an existing agent file.
 11. `docs/reference/decision-policy.md` exists and contains the three level headings.
+12. `.claude/agent-memory/team/MEMORY.md` exists, and every agent body names that path.
 
 Wiring: a step in `.github/workflows/pr-lint.yml` runs the script on every pull request (open question 4). Red step: the script runs first against today's 24 files and must fail on rules 1 to 9.
 
@@ -154,7 +155,7 @@ Each skill is a project skill under `.claude/skills/<name>/SKILL.md` and names a
 
 | Level | Who decides | Start configuration |
 |---|---|---|
-| A | The studio decides; a session merges once the gates are green | Documentation, tests, bug fixes and refactors inside a merged spec; tuning values inside ranges the director set |
+| A | The studio decides; a session merges once the gates are green | Documentation, tests, bug fixes and refactors inside a merged spec; tuning values inside ranges the director set. A bug fix needs no proposal when it restores behaviour a merged spec already requires: it cites the Vikunja task and the requirement, and its first commit is a regression test that fails on the base commit. A fix that changes or adds a requirement is not level A and goes through a proposal. |
 | B | The director decides after consulting game design, the tech lead and the red team; the owner may veto within 48 hours of the daily report that lists the decision | New features, new mechanics, rule changes, a new map in a cup, cross-slice refactors |
 | C | The owner, through `decide` | Breaking releases, cost, privacy, public communication, the vision and red lines, and widening a level |
 
@@ -185,6 +186,15 @@ The owner receives one report a day, pushed to them. It is written in German, be
   5. **Waiting level C questions:** a pointer to `decide`.
   6. **Error rate per category,** as defined in D9.
 - **Cadence:** until the scheduled orchestrator exists, a session runs `digest` at its end and on request. A day without a session produces no report, and the next report covers the gap.
+
+### D12. Team memory and its curator
+
+Per-agent memory (`memory: project`) stays private scratch. The team shares one more layer, `.claude/agent-memory/team/`:
+
+- **Contents:** `MEMORY.md` as the index, with one note per lesson. A lesson is a pitfall, project fact or proven pattern that no spec, ADR or reference page already records. Every note carries its source (PR, Vikunja task, playtest date or ADR), the date, the affected module, and a review date.
+- **Readers:** every agent body tells the agent to read the team index at the start of a task. The read is part of each body's opening, and the check verifies that the path is named (D6 rule 12).
+- **Writer:** only `voyager-docs-writer`, as curator, writes there. Other agents end their output with a "lesson candidates" list. The curator promotes a candidate in a normal pull request only when it cites a source, and it removes notes whose review date has passed and that no longer hold.
+- **Why:** shared memory without a single writer collects contradictions, stale facts and notes with no known source. Specs and ADRs remain the primary truth; the team memory holds only what falls between them.
 
 ## Open questions for the owner
 

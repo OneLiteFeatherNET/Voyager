@@ -61,10 +61,10 @@ MUST: each agent `description` SHALL contain at most 60 words and SHALL name the
 
 ### Requirement: Researchers and reviewers cannot modify files
 
-MUST: the agents `voyager-game-designer`, `voyager-level-designer`, `voyager-genre-researcher`, `voyager-vanilla-reference`, `voyager-player-insights`, `voyager-tech-reviewer` and `voyager-red-team` SHALL deny `Edit`, `Write` and `Bash` through `disallowedTools`. A prompt instruction alone MUST NOT be the only restriction.
+MUST: the agents `voyager-game-designer`, `voyager-genre-researcher`, `voyager-vanilla-reference`, `voyager-player-insights`, `voyager-tech-reviewer` and `voyager-red-team` SHALL deny `Edit`, `Write` and `Bash` through `disallowedTools`. A prompt instruction alone MUST NOT be the only restriction.
 
 #### Scenario: Read-only agent with write access fails
-- **WHEN** one of the seven agents lacks `Edit`, `Write` or `Bash` in `disallowedTools`
+- **WHEN** one of the six agents lacks `Edit`, `Write` or `Bash` in `disallowedTools`
 - **THEN** the check fails and names the file and the missing entry
 
 ### Requirement: Java-writing and Java-reviewing agents preload java-style
@@ -86,6 +86,26 @@ MUST: every agent file SHALL declare `memory: project`, and the notes under `.cl
 #### Scenario: Notes survive the migration
 - **WHEN** the migration is complete
 - **THEN** every note that existed before exists under exactly one current agent's memory directory, and no memory directory of a removed agent remains
+
+### Requirement: The team shares a curated memory
+
+MUST: `.claude/agent-memory/team/MEMORY.md` SHALL exist, and every agent body SHALL name `.claude/agent-memory/team/` as the first thing to read on a task. Only `voyager-docs-writer` SHALL write notes there, and each note SHALL cite its source.
+
+#### Scenario: Agent body without the team memory fails
+- **WHEN** the check finds an agent body that does not name `.claude/agent-memory/team/`
+- **THEN** the check fails and names the file
+
+#### Scenario: Lesson from another agent goes through the curator
+- **WHEN** `voyager-gameplay-developer` ends a task with a lesson candidate
+- **THEN** the note appears in the team memory only after `voyager-docs-writer` promotes it with a cited source
+
+### Requirement: The level designer authors catalogue content
+
+MUST: `voyager-level-designer` SHALL be the agent that writes cups, map catalogue entries, ring values, medal and reference times, and player-facing message texts. Every content change it makes SHALL pass `./gradlew :voyager:server:validateCatalog`. Map geometry stays with human builders on the setup server.
+
+#### Scenario: Invalid catalogue change is not handed on
+- **WHEN** a content change by `voyager-level-designer` fails `validateCatalog`
+- **THEN** the change is not handed to review, and the failure is reported with the validator output
 
 ### Requirement: Agent bodies and CLAUDE.md carry no persona codenames
 

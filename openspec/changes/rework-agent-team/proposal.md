@@ -36,6 +36,8 @@ The owner wants the agents to work like a small Minecraft game studio. The team 
   - **Haiku** implements wherever a deterministic gate checks the result.
   - **Sonnet** reads code against prose and makes the product and design calls.
   - **Opus** is used only by the red team.
+- **Content has an author.** `voyager-level-designer` writes cups, catalogue entries, ring values, medal times and player texts. Each change must pass `validateCatalog`, and `voyager-game-designer` reviews it. Map geometry stays with human builders.
+- **A shared, curated team memory.** `.claude/agent-memory/team/` is read by every agent at the start of a task. Only the docs writer, acting as curator, writes to it, and every note cites its source.
 - **Read-only where judgement must stay independent.** Researchers and reviewers cannot edit, write or run shell commands; `disallowedTools` enforces it.
 - **A daily report pushed to the owner.** The `digest` skill has `voyager-producer` and `voyager-game-director` write a daily report in German. It is published as a private Claude artifact, one artifact that gains a new version each day, and a push notification with the link goes to the owner. The report opens with the game's direction: the vision, the current focus and how the latest feedback moved it. After that it lists:
   - level B decisions with their veto deadline;
@@ -49,7 +51,7 @@ The owner wants the agents to work like a small Minecraft game studio. The team 
   - **B:** the game director decides, and the owner may veto within 48 hours of the daily report.
   - **C:** only the owner decides.
 
-  The start is cautious. Level A covers documentation, tests and bug fixes inside a merged spec. New features and mechanics are level B. Level C covers breaking releases, cost, privacy, public communication and the game's direction. The page also holds the vision and the red lines; the game director drafts them and the owner approves them.
+  The start is cautious. Level A covers documentation, tests and bug fixes inside a merged spec. A level A bug fix starts with a regression test that fails on the base commit; a fix that changes a requirement needs a proposal. New features and mechanics are level B. Level C covers breaking releases, cost, privacy, public communication and the game's direction. The page also holds the vision and the red lines; the game director drafts them and the owner approves them.
 - **Level C questions go out in one batch.** `decide` collects them from the open changes' `design.md` files. There is no separate question file.
 - Rewrite the "Agent Team Workflow" section of `CLAUDE.md`: the seventeen-row team table, the stage skills, and the decision policy in place of the "Human in the Loop (ALWAYS)" checkpoints. The four always-active agents and the codename table go, and so does the codename line in `.claude/skills/create-pr.md`.
 - Migrate the notes in `.claude/agent-memory/` to the successor agents.
