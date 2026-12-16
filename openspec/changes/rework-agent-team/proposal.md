@@ -82,7 +82,7 @@ None. No existing capability under `openspec/specs/` describes the agent team.
 - `.claude/skills/`: six new stage skills. The codename line in `create-pr.md` is removed.
 - `.claude/agent-memory/`: three directories folded into two.
 - `CLAUDE.md`: the "Agent Team Workflow" section is rewritten, and "Human in the Loop (ALWAYS)" becomes a pointer to the decision policy. No other section changes.
-- `docs/`: `reference/decision-policy.md`, `how-to/use-the-agent-team.md` and `how-to/give-playtest-feedback.md`. The material moved out of agent bodies goes to reference pages.
+- `docs/`: `reference/decision-policy.md`, `guides/how-to-use-the-agent-team.md` and `guides/how-to-give-playtest-feedback.md`. The material moved out of agent bodies goes to reference pages.
 - Vikunja: one private project for playtest feedback, with the labels `playtest-feedback`, `level-a`, `level-b` and `level-c`. Only the owner's sessions reach it, through the owner's Vikunja connector.
 - Claude artifacts: one private artifact for the daily report.
 - CI: one step runs the agent check.

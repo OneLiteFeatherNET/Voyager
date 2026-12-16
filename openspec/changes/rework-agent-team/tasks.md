@@ -47,7 +47,7 @@
 
 - [ ] 6.1 Replace the "Agent Team Workflow (MANDATORY)" section of `CLAUDE.md` per design.md D7, including the decision policy summary in place of "Human in the Loop (ALWAYS)".
 - [ ] 6.2 Remove the codename line from `.claude/skills/create-pr.md`, and grep `.claude/skills/` for agent IDs that no longer exist.
-- [ ] 6.3 Write `docs/how-to/use-the-agent-team.md` (which agent and which skill when, the three-month usage review) and `docs/how-to/give-playtest-feedback.md`, which covers what the owner writes after a round, what happens next, and how to read and veto the daily report.
+- [ ] 6.3 Write `docs/guides/how-to-use-the-agent-team.md` (which agent and which skill when, the three-month usage review) and `docs/guides/how-to-give-playtest-feedback.md`, which covers what the owner writes after a round, what happens next, and how to read and veto the daily report.
 
 ## 7. Enforce, validate and open the code PR
 
