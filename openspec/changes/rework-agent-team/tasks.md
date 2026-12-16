@@ -1,35 +1,55 @@
 ## 1. Check first (red)
 
-- [ ] 1.1 Write `scripts/check-agent-team.py` (stdlib only) implementing the rules in `specs/tooling/agent-team/spec.md`, with unit tests that use temp directories and no wall-clock or network access (F.I.R.S.T.).
-- [ ] 1.2 Run the check against the 24 current agent files and record the failures (persona field, model, missing effort, missing memory, description bound, codenames, team table) as the red bar in the code PR body.
+- [ ] 1.1 Write unit tests for `scripts/check-agent-team.py`: one failing fixture per rule in design.md D6, in temp directories, with no wall-clock or network access (F.I.R.S.T.).
+- [ ] 1.2 Implement the stdlib-only script so that the tests pass. Run it against today's 24 agent files and record the failures for rules 1 to 9 as the red bar in the code PR body.
 
-## 2. Reference material leaves the agent bodies
+## 2. Reference material and decision policy
 
-- [ ] 2.1 Move the `voyager-devops-expert` recipes to `docs/reference/devops/` as Diátaxis reference pages, and drop the hard-coded Gradle version in favour of reading `gradle/wrapper/gradle-wrapper.properties`.
-- [ ] 2.2 Move the V-O-Y-A-G-E-R checklist and theory summaries from `voyager-game-psychologist` to `docs/reference/player-psychology-checklist.md`.
-- [ ] 2.3 Move the T1 to T6 tiers and method from `voyager-researcher` to `docs/reference/research-method.md`, and the MADR and Diátaxis templates from `voyager-tech-writer` to `docs/reference/doc-templates.md`.
+- [ ] 2.1 Move the material named in design.md D4 out of the old agent bodies into `docs/reference/devops/`, `docs/reference/player-psychology-checklist.md`, `docs/reference/research-method.md` and `docs/reference/doc-templates.md`.
+- [ ] 2.2 Write `docs/reference/decision-policy.md` per design.md D9:
+  - vision, draft principles and red lines, marked "awaiting owner approval";
+  - levels A, B and C, the start configuration and the widening rule;
+  - how decisions are recorded.
 
 ## 3. Memory migration
 
-- [ ] 3.1 Move the `voyager-tech-writer` and `voyager-scientist` notes into `.claude/agent-memory/voyager-docs-writer/` with `git mv`, merge the two `MEMORY.md` indexes into one, and flag the legacy-ECS notes as history in their first line.
-- [ ] 3.2 Keep `.claude/agent-memory/voyager-researcher/` under its existing name and confirm its index still resolves.
+- [ ] 3.1 Move the notes of `voyager-tech-writer` and `voyager-scientist` into `.claude/agent-memory/voyager-docs-writer/` with `git mv`. Merge the two `MEMORY.md` indexes, and flag the legacy-ECS notes as history in their first line.
+- [ ] 3.2 Keep `.claude/agent-memory/voyager-researcher/` and confirm that its index still resolves.
 
-## 4. New agent files (each step turns part of the check green)
+## 4. The seventeen agents (each step turns part of the check green)
 
-- [ ] 4.1 Write `voyager-architect` and `voyager-spec-writer` (Haiku, effort set per the design table, `memory: project`, short description).
-- [ ] 4.2 Write the reviewers `voyager-game-designer` and `voyager-vanilla-reference` with `disallowedTools: Edit, Write, Bash` (game designer) and `Edit, Write, Bash` (vanilla reference).
-- [ ] 4.3 Write the Java developers `voyager-gameplay-developer`, `voyager-minestom-developer`, `voyager-backend-developer`, `voyager-hud-developer`, `voyager-test-engineer` and `voyager-performance`, the five Java ones preloading `java-style`. The gameplay developer targets the rebuild, not `legacy/shared/common`, and the test engineer uses JUnit 6.
-- [ ] 4.4 Write `voyager-devops`, `voyager-docs-writer` and `voyager-researcher` with the moved reference paths from section 2.
-- [ ] 4.5 Delete the 24 old agent files, including the four removed agents (`voyager-paper-expert`, `voyager-social-media`, `voyager-skill-creator`, `voyager-agent-architect`).
+- [ ] 4.1 Settle design.md open question 5 (memory on read-only agents) with one test agent before writing the read-only agents.
+- [ ] 4.2 Lead: write `voyager-game-director` and `voyager-producer`. The director's body cites the decision policy, and the producer's body holds the triage, digest and error-rate procedure.
+- [ ] 4.3 Design: write `voyager-game-designer`, `voyager-level-designer` and `voyager-spec-writer`.
+- [ ] 4.4 Research: write `voyager-researcher`, `voyager-genre-researcher`, `voyager-vanilla-reference` and `voyager-player-insights`.
+- [ ] 4.5 Engineering: write `voyager-tech-lead`, `voyager-gameplay-developer`, `voyager-platform-developer`, `voyager-test-engineer` and `voyager-ops-engineer`. They target the rebuild (`voyager/*`), Java 25 and JUnit 6.
+- [ ] 4.6 Quality and community: write `voyager-tech-reviewer`, `voyager-red-team` and `voyager-docs-writer`.
+- [ ] 4.7 Delete the 24 old agent files.
 
-## 5. Skills, CLAUDE.md and the team guide
+## 5. Stage skills
 
-- [ ] 5.1 Update `.claude/skills/create-pr.md` to drop the codename references, and grep `.claude/skills/` for agent IDs that no longer exist.
-- [ ] 5.2 Replace the "Agent Team Workflow (MANDATORY)" section of `CLAUDE.md` with the OpenSpec-based section: the thirteen-row table, the delegation rule, the short list of human checkpoints. Remove the codename table and the four always-active agents.
-- [ ] 5.3 Write `docs/how-to/use-the-agent-team.md` (Diátaxis how-to): when to delegate, which agent to pick, how to read a result, and how the check is run.
+- [ ] 5.1 Write `.claude/skills/feedback/SKILL.md` per design.md D8 and D10:
+  - split the owner's text into points;
+  - strip personal data;
+  - file or extend `playtest-feedback` tasks in the owner's Vikunja project (design.md D10);
+  - have the insights agent group the points;
+  - have the producer assign a level and a route;
+  - reply to the owner.
 
-## 6. Enforce, validate and open the code PR
+  Create the Vikunja project and the labels `playtest-feedback`, `level-a`, `level-b` and `level-c`.
+- [ ] 5.2 Write `.claude/skills/digest/SKILL.md` per design.md D11. First confirm which push channel the harness offers for sending the artifact link to the owner's devices. Publish a first report from a sample state and record the artifact link and push result in the PR body.
+- [ ] 5.3 Write `.claude/skills/decide/SKILL.md` and `.claude/skills/rnd-review/SKILL.md`.
+- [ ] 5.4 Write `.claude/skills/slice/SKILL.md`, with Red/Green TDD in a worktree and the gates from D8, and `.claude/skills/release/SKILL.md`.
+- [ ] 5.5 Dry-run `feedback` on a sample text with two points against a scratch Vikunja project, and record the reply in the PR body.
 
-- [ ] 6.1 Add a step that runs `python3 scripts/check-agent-team.py` to `.github/workflows/pr-lint.yml` (or `build.yml`, per the owner's answer to design.md question 5). The check is green on the new team.
-- [ ] 6.2 Run the script's unit tests, the check, and `openspec validate rework-agent-team --strict`, and record the output in the PR body.
-- [ ] 6.3 Open the code PR titled `refactor(agents): recut the agent team to the subagent format`, containing only the implementation (no file under `openspec/`), based on the merged proposal. This task is last.
+## 6. CLAUDE.md, skills and guides
+
+- [ ] 6.1 Replace the "Agent Team Workflow (MANDATORY)" section of `CLAUDE.md` per design.md D7, including the decision policy summary in place of "Human in the Loop (ALWAYS)".
+- [ ] 6.2 Remove the codename line from `.claude/skills/create-pr.md`, and grep `.claude/skills/` for agent IDs that no longer exist.
+- [ ] 6.3 Write `docs/how-to/use-the-agent-team.md` (which agent and which skill when, the three-month usage review) and `docs/how-to/give-playtest-feedback.md`, which covers what the owner writes after a round, what happens next, and how to read and veto the daily report.
+
+## 7. Enforce, validate and open the code PR
+
+- [ ] 7.1 Add the check step to `.github/workflows/pr-lint.yml`, or to the workflow the owner picks. The check is green on the new studio.
+- [ ] 7.2 Run the script's unit tests, the check and `openspec validate rework-agent-team --strict`, and record the output in the PR body.
+- [ ] 7.3 Open the code PR titled `refactor(agents): rebuild the agent team as a small game studio`, containing only the implementation (no file under `openspec/`) and based on the merged proposal. This task is last.

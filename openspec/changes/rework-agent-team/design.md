@@ -12,67 +12,75 @@ Verified baseline, read from the repository on 2026-11-23 (all 24 files):
   - `voyager-senior-testing` writes "JUnit 5". The catalog pins `junit` 6.1.2 (`settings.gradle.kts`, line 78), and `CLAUDE.md` says JUnit 6.
   - `voyager-senior-ecs` targets the legacy ECS in `legacy/shared/common`. The rebuild has no such target.
   - `voyager-paper-expert` says the setup plugin "stays on Paper" and cites Paper 1.21.11. The project memory records that Paper was dropped (decision D6). This design did not re-read D6 in the greenfield design spec; the owner should confirm before the file is deleted.
-  - `voyager-devops-expert` says "Gradle 9.4". The wrapper pins Gradle 9.8.1 (`gradle/wrapper/gradle-wrapper.properties`). `CLAUDE.md` says 9.5.1. Both are stale; the new `voyager-devops` body must read the wrapper instead of hard-coding a version.
+  - `voyager-devops-expert` says "Gradle 9.4". The wrapper pins Gradle 9.8.1 (`gradle/wrapper/gradle-wrapper.properties`). `CLAUDE.md` says 9.5.1. Both are stale; the new `voyager-ops-engineer` body must read the wrapper instead of hard-coding a version.
   - `voyager-senior-backend` lists "Java 21+ features". This describes language knowledge, not the target. The project targets Java 25. The new body states the target as Java 25.
 - Overlaps, confirmed from the description fields: `game-developer`, `math-physics` and `senior-ecs` all claim collision and physics code; `product-manager` and `project-manager` both claim ticket and planning work; `tech-writer` and `scientist` both claim documentation and research records.
 - Always-active agents: `CLAUDE.md` lines 209 to 221 require four codenames on every non-trivial task. `.claude/skills/create-pr.md` line 18 names them too. A grep for the other codenames across `.claude/skills/` found no further references; the agent IDs inside skills are re-checked at apply time.
-- Brief correction: the brief says "twelve" agents, but its table has thirteen rows, including `voyager-researcher`. This design uses thirteen.
+- Gaps against a game team, from the 2026-12-16 review of the 2.0.0 requirements (148 stories). No agent owns the game's direction, playtest feedback, comparison with other racing games, or player data. The largest findings were product findings: placement is scored by points rather than by finish order, solo play needs two players, and there is no reason to return.
+- Verification evidence from the same review. Sonnet researchers and three Sonnet fact-checkers corrected 45 lines. An Opus red-team pass afterwards still found two stories wrongly marked as implemented, and it refuted one claim of the product-management review. The owner had excluded Haiku from that work as too imprecise for reading code against a document.
+- Decision backlog from the same review: no merged feature code since 2026-11-02, 36 open pull requests, and about 700 tasks waiting on 25 blocks of open questions. `CLAUDE.md` (line 271 onwards, "Human in the Loop (ALWAYS)") requires asking the owner at every significant decision point.
 
 ## Goals / Non-Goals
 
 Goals:
-- Every agent file conforms to the documented format, and the rules are enforced by a check rather than by review.
-- Haiku subagents with an explicit effort per agent, short descriptions and focused bodies.
-- Read-only reviewers enforced through `disallowedTools`.
-- Persistent project memory per agent.
-- A team table in `CLAUDE.md` that matches the files one to one.
+- A small game studio of agents that develops Voyager with the owner's playtest feedback as its main input.
+- Agents cut by the result they own, each with an output contract that the next stage can consume.
+- A decision policy that lets the studio decide inside agreed limits and escalates only level C questions.
+- Model by risk: Haiku behind deterministic gates, Sonnet for judgement and code-against-prose reading, and Opus only for the red team.
+- Every agent file conforms to the documented format, and a check enforces every rule in the spec.
 
 Non-goals:
-- No change to Java code, game behaviour, or any vertical slice.
+- No change to Java code, game behaviour or any vertical slice.
+- No bot-race runner, no statistics, no scheduled orchestrator and no auto-merge. These are later changes, listed in the proposal.
 - No rewrite of historical docs or archived OpenSpec changes.
-- No change to the OpenSpec workflow or to the Haiku-subagent rule itself.
 
 ## Decisions
 
-### D1. Thirteen focused agents, Haiku with effort
+### D1. The studio: seventeen agents
 
-| Agent | Replaces | Tools | Disallowed | Memory | Model | Effort | Skills |
+| Area | Agent | Owns (output contract) | Replaces | Model | Effort | Read-only | Skills |
 |---|---|---|---|---|---|---|---|
-| `voyager-architect` | `voyager-architect` | Read, Grep, Glob, Edit, Write (docs/, ADRs) | — | project | haiku | high | — |
-| `voyager-spec-writer` | `voyager-product-manager`, `voyager-project-manager` | Read, Grep, Glob, Edit, Write (openspec/) | — | project | haiku | medium | — |
-| `voyager-game-designer` | `voyager-game-designer`, `voyager-game-psychologist`, `voyager-junior-creative` | Read, Grep, Glob | Edit, Write, Bash | project | haiku | high | — |
-| `voyager-gameplay-developer` | `voyager-game-developer`, `voyager-math-physics`, `voyager-senior-ecs` | Read, Grep, Glob, Edit, Write, Bash | — | project | haiku | high | java-style |
-| `voyager-minestom-developer` | `voyager-minestom-expert` | Read, Grep, Glob, Edit, Write, Bash | — | project | haiku | medium | java-style |
-| `voyager-vanilla-reference` | `voyager-minecraft-expert` | Read, Grep, Glob, WebFetch | Edit, Write, Bash | project | haiku | medium | — |
-| `voyager-backend-developer` | `voyager-senior-backend`, `voyager-database-expert` | Read, Grep, Glob, Edit, Write, Bash | — | project | haiku | medium | java-style |
-| `voyager-hud-developer` | `voyager-junior-frontend` | Read, Grep, Glob, Edit, Write, Bash | — | project | haiku | medium | — |
-| `voyager-test-engineer` | `voyager-senior-testing` | Read, Grep, Glob, Edit, Write, Bash | — | project | haiku | medium | java-style |
-| `voyager-performance` | `voyager-java-performance` | Read, Grep, Glob, Edit, Write, Bash | — | project | haiku | high | java-style |
-| `voyager-devops` | `voyager-devops-expert` | Read, Grep, Glob, Edit, Write, Bash, WebFetch | — | project | haiku | medium | — |
-| `voyager-docs-writer` | `voyager-tech-writer`, `voyager-scientist` | Read, Grep, Glob, Edit, Write (docs/) | — | project | haiku | medium | — |
-| `voyager-researcher` | `voyager-researcher` | Read, Grep, Glob, WebFetch, WebSearch, Context7 tools, Write (memory notes only) | Edit, Bash | project | haiku | medium | — |
+| Lead | `voyager-game-director` | Vision, product principles, level B decisions, the direction section of the daily report; writes a decision record per decision | new; vision part of `voyager-product-manager` | sonnet | high | no (writes decision records and `design.md` answers) | — |
+| Lead | `voyager-producer` | Feedback triage, ranking, WIP limits, decision levels, daily report (status part), release checklist, error-rate report | `voyager-product-manager`, `voyager-project-manager` | haiku | high | no (also `Bash` for `gh`) | — |
+| Design | `voyager-game-designer` | Design brief: rules, scoring, balancing, core loop, player-psychology checklist review | `voyager-game-designer`, `voyager-game-psychologist`, `voyager-junior-creative` | sonnet | high | yes | — |
+| Design | `voyager-level-designer` | Map and cup review: ring line, difficulty curve, reference times, cup order | new; map part of `voyager-game-designer` | haiku | high | yes | — |
+| Design | `voyager-spec-writer` | OpenSpec proposal, specs (EARS, MoSCoW), design, tasks | spec part of `voyager-product-manager` | haiku | high | no (`openspec/` only) | — |
+| Research | `voyager-researcher` | Technical research report with sources and confidence tiers | `voyager-researcher` | haiku | medium | `Edit`, `Bash` denied | — |
+| Research | `voyager-genre-researcher` | Genre report: how other racing games and minigames solve a problem, and why | new | sonnet | medium | yes | — |
+| Research | `voyager-vanilla-reference` | Vanilla mechanics and protocol, cited from decompiled source | `voyager-minecraft-expert` | haiku | high | yes | — |
+| Research | `voyager-player-insights` | Insight report: grouped feedback, recurring problems, evidence strength | new; evidence part of `voyager-scientist` | sonnet | high | yes | — |
+| Engineering | `voyager-tech-lead` | Module boundaries, ADRs, fitness rules, technical feasibility for the director | `voyager-architect` | sonnet | high | no (`docs/`, fitness tests) | java-style |
+| Engineering | `voyager-gameplay-developer` | Race, ring, scoring, physics and cup code with tests | `voyager-game-developer`, `voyager-math-physics`, `voyager-senior-ecs` | haiku | high | no | java-style |
+| Engineering | `voyager-platform-developer` | Minestom adapters, HUD, persistence, setup server, with tests | `voyager-minestom-expert`, `voyager-senior-backend`, `voyager-database-expert`, `voyager-junior-frontend` | haiku | medium | no | java-style |
+| Engineering | `voyager-test-engineer` | Game-rule tests, regression tests for feedback bugs, test quality | `voyager-senior-testing` | haiku | medium | no | java-style |
+| Engineering | `voyager-ops-engineer` | CI, CloudNet deployment, tick budget, heap, JVM flags | `voyager-devops-expert`, `voyager-java-performance` | haiku | high | no | java-style |
+| Quality | `voyager-tech-reviewer` | Review of a document or diff against the code, each claim with `file:line` | new | sonnet | high | yes | java-style |
+| Quality | `voyager-red-team` | Verdict per claim and finding: `confirmed`, `refuted` or `unverifiable`, with a citation | new | opus | high | yes | — |
+| Community | `voyager-docs-writer` | Diátaxis docs, changelog, player-facing patch notes, community posts | `voyager-tech-writer`, `voyager-scientist`, `voyager-social-media` | haiku | medium | no (`docs/` only) | — |
 
-Note on `voyager-researcher`: the brief gives it read and web tools and no edit rights. `Write` stays allowed so it can save its memory notes, while `Edit` and `Bash` are denied. Open question 7 covers whether to tighten this.
+Read-only means `disallowedTools: Edit, Write, Bash`. Path limits, such as `openspec/` only, cannot be expressed in the tool list. They are prompt rules, and the check does not enforce them.
 
-`voyager-architect`, `voyager-spec-writer` and `voyager-docs-writer` may write only to their own directories. The tool list cannot scope paths, so that limit is a prompt rule and the check cannot enforce it. Only the two reviewer restrictions in the spec are enforced through `disallowedTools`.
+Removed without a successor: `voyager-paper-expert` (Paper dropped, open question 6), `voyager-skill-creator` (built-in skill creator), `voyager-agent-architect` (the subagent documentation and this spec replace it).
 
-Removed: `voyager-paper-expert` (Paper dropped), `voyager-social-media` (not in the brief's team; open question), `voyager-skill-creator` (built-in skill creator), `voyager-agent-architect` (subagent documentation and this change's spec replace it).
+### D2. Model by risk
 
-### D2. Descriptions
+- **Haiku:** the work a deterministic gate checks (tests, fitness rules, the agent check), plus triage and writing that a later stage reviews.
+- **Sonnet:** the work where judgement or precise reading decides the outcome and no gate exists: the director, game design, genre research, player insights, the tech lead and the tech reviewer.
+- **Opus:** only the red team, once per review, at the end, where one missed false claim costs the most.
 
-Each description is at most 60 words, names the one role, and says when to delegate. Example shape: "Writes and reviews OpenSpec proposals for Voyager. Delegate when a change needs proposal, specs, design or tasks."
+The check holds the model map from D1. An agent whose model differs from the map fails, so moving an agent to a stronger model is a visible change to this spec.
 
-### D3. Bodies
+### D3. Descriptions and bodies
 
-Bodies state role, scope, the files the agent may touch, the rules that apply and the output shape. Reference tables, checklists and long recipes move out (D4). Target: no body above 300 lines. This is a proposal, not yet a spec requirement; see the open questions.
+- **Description:** at most 60 words. It names the one result the agent owns and says when to delegate to it.
+- **Body:** role, scope, the files the agent may touch, the rules that apply, the output contract, and the next stage the output goes to. Reference tables, checklists and long recipes move out (D4). Target: no body above 300 lines (open question 3).
 
 ### D4. Where moved reference material goes
 
-- `voyager-devops-expert` recipes (GitHub Actions pins, Docker multi-stage, CloudNet v4 templates, Trivy and Cosign steps) move to `docs/reference/devops/` as Diátaxis reference pages. The agent reads them with Read when needed.
-- `voyager-game-psychologist` checklist (V-O-Y-A-G-E-R) and the theory summaries move to `docs/reference/player-psychology-checklist.md`. The game designer agent cites it.
-- `voyager-researcher` tier definitions (T1 to T6) and method move to `docs/reference/research-method.md`.
-- `voyager-tech-writer` MADR and Diátaxis templates move to `docs/reference/doc-templates.md`, with the existing `.claude/skills/adr.md` kept as the ADR entry point.
-- Exact file names are fixed in the tasks, not here, because they depend on the docs tree at apply time.
+- **DevOps recipes** (GitHub Actions pins, Docker multi-stage, CloudNet v4 templates, Trivy and Cosign steps): `docs/reference/devops/`. The Gradle version is read from `gradle/wrapper/gradle-wrapper.properties`, never hard-coded.
+- **The V-O-Y-A-G-E-R checklist and its theory summaries:** `docs/reference/player-psychology-checklist.md`, cited by the game designer and the director.
+- **Research tiers T1 to T6 and the research method:** `docs/reference/research-method.md`, used by all four research agents.
+- **MADR and Diátaxis templates:** `docs/reference/doc-templates.md`. `.claude/skills/adr.md` stays the entry point for ADRs.
 
 ### D5. Memory migration
 
@@ -88,35 +96,107 @@ Two `MEMORY.md` index files merge into one `voyager-docs-writer/MEMORY.md`, with
 
 ### D6. Enforcement check
 
-A stdlib-only Python script `scripts/check-agent-team.py` (no third-party dependency) enforces the spec. It parses each file's frontmatter between the first two `---` lines, reads `key: value` lines and the indented continuation lines of `description`, and checks:
+`scripts/check-agent-team.py` is a stdlib-only Python script. It parses each agent file's frontmatter between the first two `---` lines and checks:
 
-1. Field names against a list of documented fields, copied from the official table dated 2026-11-23. `persona` is not in it.
-2. `model` equals `haiku`; `effort` is present and in the allowed set.
+1. Field names against the documented subagent fields (official table, read 2026-11-23). `persona` is not one of them.
+2. `model` equals the D1 model map, and `effort` is present and in the allowed set.
 3. `description` has at most 60 words.
 4. `memory` equals `project`.
-5. For the reviewer agents, `disallowedTools` contains `Edit`, `Write`, `Bash`.
-6. For the five Java agents, `skills` contains `java-style`.
-7. Codename scan of agent bodies and the `CLAUDE.md` agent section, using the codename list from the old files. Historical docs are excluded.
-8. The `CLAUDE.md` team table lists each file in `.claude/agents/` exactly once and no other identifier.
-9. The directory holds exactly the thirteen names.
+5. The seven read-only agents deny `Edit`, `Write` and `Bash` through `disallowedTools`.
+6. The six agents marked `java-style` in D1 list it under `skills`.
+7. Agent bodies and the `CLAUDE.md` agent section contain no persona codename. Historical docs are excluded.
+8. The `CLAUDE.md` team table lists each agent file exactly once, and no other identifier.
+9. `.claude/agents/` holds exactly the seventeen names.
+10. Every `voyager-*` identifier in the stage skills (D8) names an existing agent file.
+11. `docs/reference/decision-policy.md` exists and contains the three level headings.
 
-Wiring: a step in `.github/workflows/pr-lint.yml` (or `build.yml`; the owner picks) runs `python3 scripts/check-agent-team.py` on every pull request. It exits non-zero with one line per violation.
+Wiring: a step in `.github/workflows/pr-lint.yml` runs the script on every pull request (open question 4). Red step: the script runs first against today's 24 files and must fail on rules 1 to 9.
 
-Alternative considered: a JUnit test in `voyager/fitness`. It fits the project's existing fitness module, but that module is for Java architecture rules and the check needs no Java. The Python script is smaller and cheaper to run. Open question below.
-
-Red step: the script is written first and run against today's 24 files. It must fail on persona fields, on `opus`/`sonnet`, on missing effort, on missing memory, on the 60-word bound (6 files), on the codename scan and on the team table. Those failures are the red bar.
+Alternative considered: a JUnit test in `voyager/fitness`. The fitness module holds Java architecture rules, and this check needs no Java.
 
 ### D7. CLAUDE.md
 
-The "Agent Team Workflow (MANDATORY)" section is replaced. New content: when to use the team (non-trivial OpenSpec change work), the thirteen-row table (agent, use it for), the rule that the main session delegates and reviews diffs (existing Haiku rule kept), and the OpenSpec workflow order. The four always-active agents, the codename table, the "Human in the Loop" checkpoints and the workflow pattern are either removed or moved: the checkpoints stay as a short list because they are project policy, not persona behaviour. The owner confirms this during review.
+The "Agent Team Workflow (MANDATORY)" section is replaced by:
+
+- the studio in one sentence;
+- the seventeen-row table (agent, use it for);
+- the six stage skills and when each runs;
+- the model rule;
+- a pointer to the decision policy;
+- the existing rule that the main session delegates and reviews diffs.
+
+"Human in the Loop (ALWAYS)" becomes the decision policy summary: levels A, B and C, and the start configuration from D9. The always-active agents and the codename table are removed. No other section of `CLAUDE.md` changes.
+
+### D8. Stage skills
+
+Each skill is a project skill under `.claude/skills/<name>/SKILL.md` and names agents only by file name (D6 rule 10).
+
+| Skill | Trigger | Flow | Output |
+|---|---|---|---|
+| `feedback` | The owner drops feedback after a play session (free text, any language) | Split into points, then file one Vikunja task per point (D10). `voyager-player-insights` groups the points with open issues. `voyager-producer` ranks them, assigns a level (D9) and routes each one: bug to `slice`, small tuning to `slice`, new mechanic to the director and a proposal. Owner vetoes or confirmations in the same message are applied to the named level B decisions. | Issues, an insight note on each group, and a short reply to the owner: what was understood and what happens next |
+| `digest` | Once a day: end of a working session, or on request; later the orchestrator | `voyager-producer` writes the status part, and `voyager-game-director` writes the direction section. The session republishes the report artifact and sends the push (D11). | The daily report |
+| `decide` | The producer finds level C questions, or the owner asks | Collect open level C questions from open changes' `design.md`. Present them in one batch with options and the director's recommendation. Write the answers back. | Answered questions and decision records |
+| `rnd-review` | A proposal, requirements document or story set is ready | `voyager-game-designer`, `voyager-tech-reviewer` and, for outside claims, `voyager-researcher` or `voyager-genre-researcher` run in parallel. `voyager-red-team` runs last over the document and all findings. Only verified findings count. | Review report; the reviewed document is not edited |
+| `slice` | A merged proposal or a level A bug | Red/Green TDD in a worktree: `voyager-test-engineer` writes the failing test, a developer makes it pass, and `voyager-tech-reviewer` reviews the diff. Gates: the module tests, `voyager-fitness`, the agent check. | Code PR under the proposal's title |
+| `release` | The producer sees a release-ready main branch | Release checklist, player-facing patch notes from `voyager-docs-writer`, and a level C confirmation for breaking releases | Release PR notes and patch notes |
+
+### D9. Decision policy
+
+`docs/reference/decision-policy.md` holds:
+
+1. **Vision and product principles.** The director drafts them from the existing design spec and the 2026-12-16 review, and the owner approves them (level C). Draft principles:
+   - finish order decides placement;
+   - a solo player can always race;
+   - no player waits on an inactive one;
+   - every run gives a reason to fly the next one.
+2. **Red lines.** No pay-to-win, no dark patterns (the psychology checklist's ethics part), no player data leaves the network, and no deletion of player data without the owner.
+3. **The three levels and the start configuration:**
+
+| Level | Who decides | Start configuration |
+|---|---|---|
+| A | The studio decides; a session merges once the gates are green | Documentation, tests, bug fixes and refactors inside a merged spec; tuning values inside ranges the director set |
+| B | The director decides after consulting game design, the tech lead and the red team; the owner may veto within 48 hours of the daily report that lists the decision | New features, new mechanics, rule changes, a new map in a cup, cross-slice refactors |
+| C | The owner, through `decide` | Breaking releases, cost, privacy, public communication, the vision and red lines, and widening a level |
+
+4. **Widening a level.** The producer reports the error rate per category: changes that the owner vetoed, reverted, or reported again in feedback. A category moves from B to A only by a level C decision, and only after two weeks with no such errors.
+5. **Recording decisions.** Every level B and C decision gets a decision record. A decision that changes architecture is a MADR ADR in `docs/decisions/`. A gameplay decision goes into the change's `design.md`. Later decisions cite earlier ones as precedent.
+
+### D10. Feedback storage: Vikunja
+
+The owner chose a private tracker: feedback lives in the owner's Vikunja.
+
+- **Project:** one project, "Voyager Playtest Feedback". One task per feedback point, in English.
+- **Labels:** `playtest-feedback`, plus one of `level-a`, `level-b` or `level-c` once the producer has assigned it.
+- **Links:** the task description links the OpenSpec change or pull request that addresses the point. The task is closed when that work merges, or with a reason when the director declines it.
+- **Access:** the owner's Vikunja connector, available only in the owner's own sessions. The `feedback` and `digest` skills make all Vikunja calls from the main session and hand the task texts to the agents. No agent file names a Vikunja tool, so the repository stays usable for contributors without access. Without access the skill stops and says so.
+- **Personal data:** the tracker is private, but the skill still keeps player names and server addresses out of task text that later appears in public pull requests.
+- **The OpenSpec-only rule:** it is kept. Feedback is input data, not a planning document, and nothing new is added under `docs/` or `openspec/`.
+
+### D11. Daily report
+
+The owner receives one report a day, pushed to them. It is written in German, because it is addressed to the owner, while everything in the repository stays English.
+
+- **Medium:** one private Claude artifact, "Voyager – Tagesbericht", that is republished each day as a new version under the same slug. The link stays stable, and earlier days remain as versions. The session publishes it through the owner's artifact connector and then sends a push notification with the link to the owner's devices. Which push channel the harness offers is confirmed at apply time (task 5.2).
+- **Content, in this order:**
+  1. **Game direction**, by `voyager-game-director`: the vision in one sentence, the current focus, and the principles that applied today. It also says how feedback changed the direction since the last report, or that it did not.
+  2. **Level B decisions:** each decision with its reason and its veto deadline. The owner vetoes by answering in the session or in the next `feedback` message.
+  3. **Shipped and in progress:** merged pull requests and open work, each linked to the feedback it answers.
+  4. **Feedback status:** new, ranked, in work and done, by Vikunja task.
+  5. **Waiting level C questions:** a pointer to `decide`.
+  6. **Error rate per category,** as defined in D9.
+- **Cadence:** until the scheduled orchestrator exists, a session runs `digest` at its end and on request. A day without a session produces no report, and the next report covers the gap.
 
 ## Open questions for the owner
 
-1. Keep `voyager-social-media`? This design removes it (community posts are not in the OpenSpec workflow). A skill could replace it later.
-2. Keep `voyager-performance` separate from `voyager-gameplay-developer`? This design keeps it separate because its tools and effort differ and it is used only on tick and JVM work.
-3. Effort levels: the table in D1 gives `high` to architect, game-designer, gameplay-developer, performance and researcher is `medium`. Confirm or change per agent.
-4. Team size: thirteen agents, not twelve as the brief says. Confirm.
-5. Enforcement location: stdlib Python script in CI (proposed) or a JUnit test in `voyager/fitness`.
-6. Body length: add a requirement that no body exceeds 300 lines? Not in the spec yet.
-7. `voyager-researcher` memory writes: keep Write allowed (proposed) or deny it and let the harness write memory?
-8. Confirm that Paper was dropped (D6) before `voyager-paper-expert` is deleted, since the agent body says the opposite.
+1. **Effort levels:** confirm or change them per agent (D1).
+2. **Genre researcher:** the owner kept `voyager-level-designer`. Keep `voyager-genre-researcher` as well? Proposed: yes; the three-month review removes it if it goes unused.
+3. **Body length:** add a requirement that no body exceeds 300 lines?
+4. **Where the agent check runs:** `pr-lint.yml` (proposed) or `build.yml`.
+5. **Memory on read-only agents:** the subagent documentation enables Read, Write and Edit for memory upkeep when `memory` is set. Check at apply time whether `disallowedTools: Write` blocks memory writes. If it does, either drop memory for read-only agents or allow Write and keep the read-only limit as a prompt rule (the spec requirement would then change).
+6. **Paper:** confirm that Paper was dropped (D6 in the greenfield spec) before `voyager-paper-expert` is deleted.
+7. **Veto window:** 48 hours for level B (proposed). Shorter or longer?
+
+Answered by the owner on 2026-12-16:
+- Feedback goes to a private Vikunja tracker (D10).
+- The daily report is an artifact pushed to the owner, and it states the game's direction (D11).
+- `voyager-level-designer` stays.
