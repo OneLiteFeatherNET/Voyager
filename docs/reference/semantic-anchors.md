@@ -45,7 +45,7 @@ Voyager uses anchors as a shared vocabulary for humans and agents.
 |---|---|---|
 | Testing Pyramid | Many unit tests in `voyager-api`, with architecture rules at the top in `voyager-fitness`. | `voyager/api/src/test`, `voyager/fitness/src/test` |
 | Red/Green TDD | New behaviour starts with a failing test, then production code. | Review (F.I.R.S.T. criteria, see below) |
-| TDD, Chicago School | Applied in unit tests: state-based assertions on real collaborators, no mocks of our own types. Matches F.I.R.S.T. | `.claude/agents/voyager-senior-testing.md` |
+| TDD, Chicago School | Applied in unit tests: state-based assertions on real collaborators, no mocks of our own types. Matches F.I.R.S.T. | `.claude/agents/voyager-test-engineer.md` |
 | Arrange-Act-Assert (AAA) | Test bodies follow arrange, act, assert in that order. | `voyager/api/src/test` |
 | Property-Based Testing | Candidate for numeric code in `math` and `physics`. | Not yet applied |
 
