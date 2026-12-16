@@ -39,7 +39,10 @@ import java.util.Set;
  * does, the cup that was just played is reopened and stays armed.
  *
  * <p>Without a rotation ({@link #single}) every method is a no-op and the holder plays the catalogue it was given, as before.
- * The driver is only ever called from the server tick, so it carries no lock.
+ * Writes happen only on the server tick (a single writer). {@link #upcoming()}, {@link #rotates()} and {@link #armedName()}
+ * are also read off the tick thread: from Minestom's {@code AsyncPlayerConfigurationEvent} listener and from the catalogue
+ * reload's virtual thread. The two fields are therefore {@code volatile}, so a reader sees the armed cup once the arm has
+ * completed, and no lock is needed. A read that races the arm may still see the previous cup.
  */
 public final class CupRotationDriver {
 
@@ -82,12 +85,18 @@ public final class CupRotationDriver {
     private final WorldOpener worlds;
     private final CupRotationStore store;
     private final Clock clock;
-    /** The rotation, or {@code null} for a server without one. Moves only when a cup is armed. */
-    private @Nullable CupRotation rotation;
+    /**
+     * The rotation, or {@code null} for a server without one. Moves only when a cup is armed. Volatile: read from the
+     * async configuration thread, and it keeps the driver safe if it is published to another thread without a barrier.
+     */
+    private volatile @Nullable CupRotation rotation;
     /** Cups that are not played for the rest of this JVM: skipped at boot, or whose worlds would not open. */
     private final Set<String> unplayable = new HashSet<>();
-    /** The cup the next round plays, once a rotation has armed one. Before that, the boot cup. */
-    private LoadedCatalog upcoming;
+    /**
+     * The cup the next round plays, once a rotation has armed one. Before that, the boot cup. Volatile: read from the
+     * async configuration thread, so a joining racer never sees a stale armed cup.
+     */
+    private volatile LoadedCatalog upcoming;
     /** The worlds the played cup needs and this driver has opened or kept open. */
     private final Set<String> openWorlds = new LinkedHashSet<>();
     /** Whether the worlds of {@link #upcoming} still have to be swapped in. */
