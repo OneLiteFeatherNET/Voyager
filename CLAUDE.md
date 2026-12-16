@@ -40,9 +40,12 @@ rebuild reaches a flyable build with a green Vanilla trace suite.
 - **Java**: 25 for every `voyager-*` module. Vanilla itself requires Java 25 since Minecraft 26.1.
 - **CloudNet**: 4.0.0-RC17, the release the owner's network runs (decided 2026-10-11; ADR-0026, design.md Decision 6). `voyager-cloudnet-bridge` is a Minestom extension loaded from the node's `extensions/`
   folder, compiled against CloudNet `compileOnly`, and never bundled into a fat jar (`verifyNoCloudNetInFatJars`).
-- **Target**: Minecraft 26.2, Minestom `2026.09.12-26.2` (the rebuild's pin in `voyager/platform/build.gradle.kts`). Mojang moved to calendar versioning in
-  2026; there is no 1.22, it became 26.1. `settings.gradle.kts` still pins the old tree to Minestom
-  `2026.04.13-1.21.11` — that version applies only to `legacy/server`/`legacy/plugins/*`, not to the rebuild.
+- **Target**: Minecraft 26.2. The rebuild takes Minestom from `aonyx-bom` (`api(platform(libs.aonyx.bom))` in `voyager/platform/build.gradle.kts`,
+  version in `settings.gradle.kts`), so check the resolved version with
+  `./gradlew :voyager:platform:dependencyInsight --dependency net.minestom:minestom --configuration runtimeClasspath`
+  instead of trusting a number written here. Mojang moved to calendar versioning in
+  2026; there is no 1.22, it became 26.1. `settings.gradle.kts` pins the old tree to Minestom
+  `2026.05.11-1.21.11` — that version applies only to `legacy/server`/`legacy/plugins/*`, not to the rebuild.
 - **Dependency injection**: avaje-inject 12.7 (compile-time, no reflection) with jakarta.inject; DI annotations only in the composition roots (voyager-server, later voyager-setup) — see ADR-0016.
 - **Commits**: Conventional Commits, no Co-Author line beyond the configured attribution.
 - **Version Catalog**: declared programmatically in `settings.gradle.kts`. Do not add
@@ -108,7 +111,7 @@ Map and cup definitions are stored as JSON files (via `GsonFileHandler`). The se
 
 ## Dependencies (via version catalog in settings.gradle.kts, old tree)
 
-- **Minestom** 2026.04.13-1.21.11 — Standalone Minecraft server (server module). The rebuild targets `2026.08.28-26.2`; see Key Decisions.
+- **Minestom** 2026.05.11-1.21.11 — Standalone Minecraft server (server module, the tree being replaced). The rebuild's version is in Key Decisions.
 - **Minestom Testing** — Test framework for Minestom (server module tests)
 - **Paper API** 1.21.5 — Minecraft server API (plugins only)
 - **Cloud** (Incendo) — Command framework
