@@ -31,7 +31,7 @@ is under outage pressure.
 | D7 | Target Minecraft 26.2 now, follow to 26.3 later |
 | D8 | Domain-oriented module cut (eight modules) |
 | D9 | Existing ADRs are not binding for the new stack |
-| D10 | `io.airlift:guice:10`, DI annotations confined to the composition roots |
+| D10 | avaje-inject 12.7 with `jakarta.inject` (changed from `io.airlift:guice:10` by ADR-0016), DI annotations confined to the composition roots |
 | D11 | No legacy data import; the rebuild starts with an empty database |
 | D12 | `CLAUDE.md` is superseded by the design spec |
 
@@ -80,7 +80,7 @@ Done when: a player can fly a race. **This plus a green E2 is the cut-over gate.
 - [ ] E4.5 Xerus tick driver
 - [ ] E4.6 World management via Anvil loader
 - [ ] E4.7 HUD output
-- [ ] E4.8 Guice DI composition root
+- [ ] E4.8 avaje-inject DI composition root
 - [ ] E4.9 Configuration resolver
 - [ ] E4.10 CloudNet v4 integration
 - [ ] E4.11 Minestom hazard mitigations (#2017, #2267)
