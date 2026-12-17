@@ -40,7 +40,6 @@ Pull requests build on Linux only; Windows and macOS build on `main`.
 - **Ring type cues.** The spec is decided in the OpenSpec change `ring-type-cues`; the code is not written.
 - **Exit after a tick failure.** [ADR-0054](docs/decisions/0054-exit-after-a-tick-failure.md) is Proposed and in the owner's veto window.
 - **World storage.** The worlds for DragonLobby, Memoria and PalmBeach live outside the repository; where they are stored is an open ops item.
-- **Visual cues per ring.** Not started.
 - **Setup gaps E6.2 to E6.4.** Map editing tool, conversation API verification and cross-server Anvil compatibility.
 - **Active OpenSpec changes:** `add-cloudnet-deployment`, `cup-authoring`, `edit-ring-shape-and-type`, `guard-vanilla-parity-gate`,
   `map-name-and-authors`, `publish-map-to-game`, `rework-agent-team`, `ring-type-cues`, `test-fly-draft-map`, `undo-draft-edits`.
