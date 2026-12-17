@@ -5,9 +5,9 @@ name: Build
 # build-pr.yml contributes through the shared org workflow. Nine per pull request.
 #
 # Now: pull requests are covered by the `pull_request` trigger here, which is also what satisfies
-# the ruleset main-branch-protection — it requires "Build on ubuntu-latest", "Build on
-# windows-latest" and "Build on macos-latest" by name, and those names come from this file's
-# matrix. Renaming that job blocks every pull request. The `push` trigger is narrowed to `main`, so
+# the ruleset main-branch-protection — it requires "Build on ubuntu-latest" by name, and that name
+# comes from this file's matrix. Renaming that job blocks every pull request. Pull requests build on
+# Linux only; Windows and macOS build every merge to main (owner decision, 2026-12-17). The `push` trigger is narrowed to `main`, so
 # a merge is still built without duplicating the branch's own pull-request run.
 #
 # build-pr.yml produces differently named jobs (`build / Build (<os>)`) through the shared workflow
@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -80,8 +80,8 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: shadow-jar
-          path: legacy/server/build/libs/*.jar
-          if-no-files-found: warn
+          path: voyager/server/build/libs/voyager-server-*.jar
+          if-no-files-found: error
           retention-days: 14
 
   # The PostgreSQL integration suite runs Testcontainers, which needs a Linux Docker daemon. The GitHub-hosted
