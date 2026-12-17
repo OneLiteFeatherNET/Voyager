@@ -165,4 +165,3 @@ Tick N (tick thread)
 ## Related topics
 
 - [ADR-0001: Move firework boost logic into the ECS](../decisions/0001-firework-boost-in-ecs.md)
-- [Register an ECS system](../guides/how-to-register-an-ecs-system.md)

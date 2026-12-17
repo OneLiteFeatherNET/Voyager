@@ -110,5 +110,4 @@ during a placement.
 
 ## Guides
 
-- [Local Testing](../guides/local-testing.md) — Build and run the game server locally against a world created by the Setup Server
 - [Production Setup](../guides/production-setup.md) — Deploy to production with CloudNet v4
