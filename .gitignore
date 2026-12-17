@@ -61,7 +61,6 @@ gradle-app.setting
 *.iml
 graphify-out/
 .claude/scheduled_tasks.lock
-/docker/mariadb/mariadb/
 
 # Python bytecode (scripts/)
 __pycache__/
