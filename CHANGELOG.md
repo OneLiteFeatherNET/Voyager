@@ -5,6 +5,93 @@
 
 * **deps:** update dependency org.junit:junit-bom to v6.1.3 ([#237](https://github.com/OneLiteFeatherNET/Voyager/issues/237)) ([5c6779d](https://github.com/OneLiteFeatherNET/Voyager/commit/5c6779d3a8465c30272b3d7281444be90b158056))
 
+## [1.19.0](https://github.com/OneLiteFeatherNET/Voyager/compare/v1.18.0...v1.19.0) (2026-12-17)
+
+
+### Features
+
+* **race:** play the next cup of the rotation after each cup ([#377](https://github.com/OneLiteFeatherNET/Voyager/issues/377)) ([8461a4e](https://github.com/OneLiteFeatherNET/Voyager/commit/8461a4e28ac46f5fb35e9be36223736b7a6d0226))
+* **race:** restart the game service after each cup ([#389](https://github.com/OneLiteFeatherNET/Voyager/issues/389)) ([01d77a5](https://github.com/OneLiteFeatherNET/Voyager/commit/01d77a5e66081a2fee194db2fbf400f322849e9c))
+* **server:** read the Velocity secret from a file ([#395](https://github.com/OneLiteFeatherNET/Voyager/issues/395)) ([a9dc75d](https://github.com/OneLiteFeatherNET/Voyager/commit/a9dc75d8eb95299d024811ee5a8cbc11464f5373))
+* **setup:** allow one builder to edit a map at a time ([#373](https://github.com/OneLiteFeatherNET/Voyager/issues/373)) ([73048ea](https://github.com/OneLiteFeatherNET/Voyager/commit/73048ea15d4c7193c80359ee5e1abfbe1466c5ba))
+
+
+### Bug Fixes
+
+* **deps:** update dependency com.google.guava:guava to v33.7.1 ([#287](https://github.com/OneLiteFeatherNET/Voyager/issues/287)) ([814ab2f](https://github.com/OneLiteFeatherNET/Voyager/commit/814ab2f2bff7521337f2cbec49bdb9b9ac20f851))
+* **deps:** update dependency com.google.guava:guava to v33.7.2 ([#415](https://github.com/OneLiteFeatherNET/Voyager/issues/415)) ([1c4e69f](https://github.com/OneLiteFeatherNET/Voyager/commit/1c4e69f22d0478b9fda2e540a3147967904948f1))
+* **deps:** update dependency com.google.guava:guava to v33.8.0 ([#416](https://github.com/OneLiteFeatherNET/Voyager/issues/416)) ([cb017fb](https://github.com/OneLiteFeatherNET/Voyager/commit/cb017fbf995eb08b7a0732e252dca613a660305f))
+* **deps:** update dependency net.onelitefeather:aonyx-bom to v0.8.10 ([#413](https://github.com/OneLiteFeatherNET/Voyager/issues/413)) ([7614e41](https://github.com/OneLiteFeatherNET/Voyager/commit/7614e419c46d5354603f1eec93a7ae06bed42481))
+* **deps:** update dependency org.apache.commons:commons-lang3 to v3.20.0 ([#285](https://github.com/OneLiteFeatherNET/Voyager/issues/285)) ([667c6bf](https://github.com/OneLiteFeatherNET/Voyager/commit/667c6bfad2e06c4eb1d2b18b7079bc7fac9d4727))
+* **deps:** update dependency org.apache.commons:commons-lang3 to v3.21.0 ([#417](https://github.com/OneLiteFeatherNET/Voyager/issues/417)) ([f71e4a8](https://github.com/OneLiteFeatherNET/Voyager/commit/f71e4a8fb835a329c9c4ff6529134e79b95f38ef))
+* **deps:** update dependency org.mockito:mockito-bom to v5.25.0 ([#410](https://github.com/OneLiteFeatherNET/Voyager/issues/410)) ([f49fcb3](https://github.com/OneLiteFeatherNET/Voyager/commit/f49fcb306b56ec385256fbedd2ffb5f3d49ae8de))
+* **platform:** publish the cup rotation state safely to joining players ([#422](https://github.com/OneLiteFeatherNET/Voyager/issues/422)) ([9eb09ef](https://github.com/OneLiteFeatherNET/Voyager/commit/9eb09ef9941e980e5fc74044513679307fce671e))
+* **race:** hold GO for racers still loading their map ([#387](https://github.com/OneLiteFeatherNET/Voyager/issues/387)) ([d92f465](https://github.com/OneLiteFeatherNET/Voyager/commit/d92f465397cc58a9f8ee91bc61e51e947c9fd3c3))
+* **race:** keep held racers still until GO ([#391](https://github.com/OneLiteFeatherNET/Voyager/issues/391)) ([0528002](https://github.com/OneLiteFeatherNET/Voyager/commit/05280020d5a0b9cf03b3c2c167a50d68df915387))
+* **race:** keep racers in the lobby world until five seconds before GO ([#394](https://github.com/OneLiteFeatherNET/Voyager/issues/394)) ([88e7f1c](https://github.com/OneLiteFeatherNET/Voyager/commit/88e7f1cd39cf2434bc3ba33f6e50d7dfc845fc0f))
+* **race:** store the oval axis with one orientation ([#388](https://github.com/OneLiteFeatherNET/Voyager/issues/388)) ([4585754](https://github.com/OneLiteFeatherNET/Voyager/commit/4585754518b25128647d6c92b0fb354a2fd6b7a3))
+* **server:** close the statistics pool exactly once on shutdown ([#432](https://github.com/OneLiteFeatherNET/Voyager/issues/432)) ([7e09a2c](https://github.com/OneLiteFeatherNET/Voyager/commit/7e09a2ce870364bf102124ac15fc8430a30eb0cc))
+
+
+### Code Refactoring
+
+* **agents:** rebuild the agent team as a small game studio ([#420](https://github.com/OneLiteFeatherNET/Voyager/issues/420)) ([f43a7a5](https://github.com/OneLiteFeatherNET/Voyager/commit/f43a7a57fc6e891631b98758c1b28d48c5303c00))
+* **platform:** give chunk-load waits an injectable clock ([#430](https://github.com/OneLiteFeatherNET/Voyager/issues/430)) ([beaf048](https://github.com/OneLiteFeatherNET/Voyager/commit/beaf0486d04f851c08d3f0c9784cd21b9a981277))
+
+
+### Tests
+
+* **race:** pin the lobby countdown to seconds ([#421](https://github.com/OneLiteFeatherNET/Voyager/issues/421)) ([f9d2dd8](https://github.com/OneLiteFeatherNET/Voyager/commit/f9d2dd80695d8c1c8699a5008add703e611b3ac6))
+* **race:** stop the golden master writing a diagnostic file to /tmp ([#396](https://github.com/OneLiteFeatherNET/Voyager/issues/396)) ([4f1f4d0](https://github.com/OneLiteFeatherNET/Voyager/commit/4f1f4d092dfd349bfd52a24eff0d0a5b21f5342b))
+* remove shared static state from two test classes ([#429](https://github.com/OneLiteFeatherNET/Voyager/issues/429)) ([8e81b53](https://github.com/OneLiteFeatherNET/Voyager/commit/8e81b532d932aafce13016728da974f47abb0a22))
+
+
+### Build System
+
+* **deps:** align minestom testing with the runtime minestom ([#428](https://github.com/OneLiteFeatherNET/Voyager/issues/428)) ([d8214fc](https://github.com/OneLiteFeatherNET/Voyager/commit/d8214fcf3ee525ce9680b4d8f15983e444269ce1))
+* **docker:** build the image from the rebuild server ([#436](https://github.com/OneLiteFeatherNET/Voyager/issues/436)) ([d54eb58](https://github.com/OneLiteFeatherNET/Voyager/commit/d54eb582834d1240c4bdc790d83b80f66e07602b))
+
+
+### Continuous Integration
+
+* build pull requests on linux only and keep the rebuild server jar ([#440](https://github.com/OneLiteFeatherNET/Voyager/issues/440)) ([8e1468a](https://github.com/OneLiteFeatherNET/Voyager/commit/8e1468a1743f7c77cfd25c3826c7ea7fd4125f55))
+* **build:** stop running the database suite twice and cancel superseded runs ([#425](https://github.com/OneLiteFeatherNET/Voyager/issues/425)) ([4c0bda7](https://github.com/OneLiteFeatherNET/Voyager/commit/4c0bda7d24b2c3ceb2cb341f49c9826987a52e2f))
+* pin release and security actions to commit shas ([#426](https://github.com/OneLiteFeatherNET/Voyager/issues/426)) ([5ea92ab](https://github.com/OneLiteFeatherNET/Voyager/commit/5ea92ab1bd4a51a7f9927450d39dd389ddf207c8))
+
+
+### Documentation
+
+* **agents:** stop pointing agents at the tree being replaced ([#434](https://github.com/OneLiteFeatherNET/Voyager/issues/434)) ([c0f7f8a](https://github.com/OneLiteFeatherNET/Voyager/commit/c0f7f8a26aea1b18284f5f121a752156c98eb38f))
+* correct minestom and cloudnet version drift ([#424](https://github.com/OneLiteFeatherNET/Voyager/issues/424)) ([59a1ba3](https://github.com/OneLiteFeatherNET/Voyager/commit/59a1ba31fa5133a34916dd72200b05c0ca247102))
+* correct stale module, build and physics facts ([#427](https://github.com/OneLiteFeatherNET/Voyager/issues/427)) ([c9da475](https://github.com/OneLiteFeatherNET/Voyager/commit/c9da475b07390bfc87dd39c0aac338ab8aa71101))
+* describe the rebuild as the only server ([#433](https://github.com/OneLiteFeatherNET/Voyager/issues/433)) ([253b866](https://github.com/OneLiteFeatherNET/Voyager/commit/253b8665136c9dab6d734328323597f7d065f249))
+* **openspec:** answer the open questions of ring-type-cues ([#437](https://github.com/OneLiteFeatherNET/Voyager/issues/437)) ([c86bd89](https://github.com/OneLiteFeatherNET/Voyager/commit/c86bd89f631dc79c3769950688d27909429e6c9c))
+* **openspec:** archive catalogue keys and oval rings ([#402](https://github.com/OneLiteFeatherNET/Voyager/issues/402)) ([331784d](https://github.com/OneLiteFeatherNET/Voyager/commit/331784d692b6284091dcf9b6f93fd201942ecbe8))
+* **openspec:** archive fifteen shipped changes ([#400](https://github.com/OneLiteFeatherNET/Voyager/issues/400)) ([b13d366](https://github.com/OneLiteFeatherNET/Voyager/commit/b13d3665a88b70227568e531fc6fcc613ee209f7))
+* **openspec:** propose guard-vanilla-parity-gate ([#418](https://github.com/OneLiteFeatherNET/Voyager/issues/418)) ([9688178](https://github.com/OneLiteFeatherNET/Voyager/commit/96881786052da4c7d24b8c2807368c85b2b1107b))
+* **openspec:** propose publish-map-to-game and test-fly-draft-map ([#390](https://github.com/OneLiteFeatherNET/Voyager/issues/390)) ([a9df9c0](https://github.com/OneLiteFeatherNET/Voyager/commit/a9df9c01688ee293a656fbeb655fd864793ea52e))
+* **openspec:** propose read-proxy-secret-from-file ([#392](https://github.com/OneLiteFeatherNET/Voyager/issues/392)) ([0fcd0aa](https://github.com/OneLiteFeatherNET/Voyager/commit/0fcd0aa79ed8dc9d0d71bbed9d8126d803ba65b8))
+* **openspec:** propose restart-service-after-cup ([#386](https://github.com/OneLiteFeatherNET/Voyager/issues/386)) ([cc6d184](https://github.com/OneLiteFeatherNET/Voyager/commit/cc6d1847dc4e49c2869fb9ffc357f646a7b875b9))
+* **openspec:** propose rework-agent-team ([#408](https://github.com/OneLiteFeatherNET/Voyager/issues/408)) ([aa710b0](https://github.com/OneLiteFeatherNET/Voyager/commit/aa710b066f94de073b181c7d3da0fd415a0ccbeb))
+* **openspec:** propose ring-type-cues ([#431](https://github.com/OneLiteFeatherNET/Voyager/issues/431)) ([6e299b1](https://github.com/OneLiteFeatherNET/Voyager/commit/6e299b15a6ddbcbc8d972d8d7c96a67683a438e2))
+* propose leaving the server cleanly after a tick failure ([#438](https://github.com/OneLiteFeatherNET/Voyager/issues/438)) ([5e2eca4](https://github.com/OneLiteFeatherNET/Voyager/commit/5e2eca45a9929307830025a649d39858bd35fa8d))
+* record the owner's first level c decisions ([#423](https://github.com/OneLiteFeatherNET/Voyager/issues/423)) ([bad6649](https://github.com/OneLiteFeatherNET/Voyager/commit/bad66499da5a1305f5ed065c9254c02b693584aa))
+* **setup:** document single-editor map claims and the unlock node ([#383](https://github.com/OneLiteFeatherNET/Voyager/issues/383)) ([ccb2180](https://github.com/OneLiteFeatherNET/Voyager/commit/ccb2180aa8acb5b843333065d7619c97ce357704))
+* **status:** describe the rebuild as the live state ([#442](https://github.com/OneLiteFeatherNET/Voyager/issues/442)) ([425d2ae](https://github.com/OneLiteFeatherNET/Voyager/commit/425d2ae6f342b31282c89da831c83db8a8cfc393))
+* write the pull request template in English ([#401](https://github.com/OneLiteFeatherNET/Voyager/issues/401)) ([1cf6ce3](https://github.com/OneLiteFeatherNET/Voyager/commit/1cf6ce34dd772853128cda6fe9ff6a3bbc5c3636))
+
+
+### Miscellaneous Chores
+
+* **deps:** update onelitefeathernet/workflows action to v2.9.1 ([#353](https://github.com/OneLiteFeatherNET/Voyager/issues/353)) ([26429f7](https://github.com/OneLiteFeatherNET/Voyager/commit/26429f7f4199398cd7265a9003a9dbf87fe4a032))
+* **deps:** update patch updates ([6a5b7e1](https://github.com/OneLiteFeatherNET/Voyager/commit/6a5b7e1ee1822f14e6728b830776e14db7df5fd9))
+* **deps:** update patch updates ([b0ef23a](https://github.com/OneLiteFeatherNET/Voyager/commit/b0ef23a96a73b30097dded1fdc364fe0b260e54f))
+* **deps:** update patch updates (patch) ([#385](https://github.com/OneLiteFeatherNET/Voyager/issues/385)) ([b0ef23a](https://github.com/OneLiteFeatherNET/Voyager/commit/b0ef23a96a73b30097dded1fdc364fe0b260e54f))
+* **deps:** update patch updates (patch) ([#399](https://github.com/OneLiteFeatherNET/Voyager/issues/399)) ([6a5b7e1](https://github.com/OneLiteFeatherNET/Voyager/commit/6a5b7e1ee1822f14e6728b830776e14db7df5fd9))
+* **docker:** remove the unused mariadb compose file ([#443](https://github.com/OneLiteFeatherNET/Voyager/issues/443)) ([532d7c1](https://github.com/OneLiteFeatherNET/Voyager/commit/532d7c1517a8504f0a44924afffd65ce7584fa6e))
+* **legacy:** remove the tree replaced by the rebuild ([#441](https://github.com/OneLiteFeatherNET/Voyager/issues/441)) ([c777fda](https://github.com/OneLiteFeatherNET/Voyager/commit/c777fda5ccad4a8e686f48a31f42277607327a39))
+* **skills:** remove skills that only served the tree being replaced ([#435](https://github.com/OneLiteFeatherNET/Voyager/issues/435)) ([d2813ce](https://github.com/OneLiteFeatherNET/Voyager/commit/d2813ceddbfe629b974a841a58f1fc237a9156ac))
+
 ## [1.18.0](https://github.com/OneLiteFeatherNET/Voyager/compare/v1.17.1...v1.18.0) (2026-10-31)
 
 
