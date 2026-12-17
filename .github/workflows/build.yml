@@ -18,6 +18,12 @@ on:
   pull_request:
     branches: ['**']
 
+# A newer push to a pull request cancels the run it supersedes. Pushes to main are never cancelled:
+# the group is unique per commit there, so every merge keeps its own complete run.
+concurrency:
+  group: build-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
   actions: read
@@ -46,8 +52,10 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' && github.event_name == 'pull_request' }}
 
+      # `check` depends on :voyager:persistence:integrationTest (Testcontainers, Linux Docker only), which runs in
+      # the persistence-integration job below, so it is excluded here instead of running a second time.
       - name: Build
-        run: ./gradlew build -x test
+        run: ./gradlew build -x test -x :voyager:persistence:integrationTest
         env:
           ONELITEFEATHER_MAVEN_USERNAME: ${{ secrets.ONELITEFEATHER_MAVEN_USERNAME }}
           ONELITEFEATHER_MAVEN_PASSWORD: ${{ secrets.ONELITEFEATHER_MAVEN_PASSWORD }}
