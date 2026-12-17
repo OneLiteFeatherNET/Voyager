@@ -8,8 +8,8 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.kyori.adventure.translation.GlobalTranslator;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -48,16 +48,20 @@ class MessageBundleTest {
 
     private static final Pattern PLACEHOLDER = Pattern.compile("<arg:\\d+>");
 
-    private static VoyagerTranslator translator;
+    /**
+     * A fresh translator over the shipped bundle for each test. {@link GlobalTranslator} is process-wide, so the
+     * install is undone after every test; no test sees another's source, and the order of tests does not matter.
+     */
+    private VoyagerTranslator translator;
 
-    @BeforeAll
-    static void installTheShippedBundle() {
+    @BeforeEach
+    void installTheShippedBundle() {
         translator = VoyagerTranslator.fromClasspath(VoyagerTranslator.BUNDLE);
         translator.install();
     }
 
-    @AfterAll
-    static void removeIt() {
+    @AfterEach
+    void removeIt() {
         GlobalTranslator.translator().removeSource(translator);
     }
 
