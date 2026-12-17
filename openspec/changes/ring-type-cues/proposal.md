@@ -23,10 +23,9 @@ The owner decided on 2026-12-17 (level C) that the per-ring cue from the old ser
   the ring is and what kind it is before they reach it.
 - The outline follows the ring's shape: a circle, or an oval with its major axis, and it follows the ring's tilt, because
   the points lie in the ring's plane and not in a vertical one.
-- The type decides the look: BOOST, SLOW and CHECKPOINT each get their own cue style. What the styles are is for the game
-  director to decide (open questions Q1 and Q2 in `design.md`); the old server's choices are listed there as the starting
-  point.
-- The cue is sent per racer, like the racing line, and only for rings within a visibility distance of that racer.
+- The type decides the look: BOOST, SLOW and CHECKPOINT each get their own cue style. The styles are the old server's
+  choices for these three types (design D3): FLAME, SNOWFLAKE and COMPOSTER. A STANDARD ring has no cue.
+- The cue is sent per racer, like the racing line, and only for rings within 128 blocks of that racer, and not for rings the racer has passed.
 - The cue is presentation only. It changes no crossing, score, boost, physics or result.
 - The cue is counted into the packet budget the racing line already has (ADR-0030): the line and the cues together stay
   inside 30,000 packets per second in total and 2,000 for one racer on the shipped 35-ring map.
@@ -43,17 +42,16 @@ The owner decided on 2026-12-17 (level C) that the per-ring cue from the old ser
 None. `race/racing-line-display` keeps its requirements; its budget requirement is shared, and the new capability states the
 combined limit (design D6).
 
-## Open questions for the game director
+## Decisions of the game director
 
-These are level B and are not decided here. They are listed in `design.md` with the budget each choice costs.
+The game director decided the four questions on 2026-12-17 (level B; details in `design.md`):
 
-1. **Colours and shapes per type.** Which particle, colour and outline for BOOST, SLOW and CHECKPOINT, and whether a STANDARD
-   ring is drawn at all (the old server drew STANDARD as END_ROD, which is also the racing line's particle).
-2. **Visibility distance.** How far from the racer a ring cue is sent. It decides the packet cost (design D6).
-3. **Passed rings.** Whether a ring the racer has passed fades, stays or disappears. The racing line hides the flown part by
-   the owner's decision (ADR-0030); the cue has no such decision yet.
-4. **BONUS.** The old server had a fifth type, BONUS. The rebuild's `RingType` has no BONUS. Adding a type is a new
-   mechanic and not part of this change.
+1. **Look per type.** BOOST `FLAME`, SLOW `SNOWFLAKE`, CHECKPOINT `COMPOSTER`; STANDARD gets no cue; 16 points per ring.
+2. **Visibility distance.** 128 blocks.
+3. **Passed rings.** Hidden, no fade. A missed ring stays visible until passed.
+4. **BONUS.** Not part of this change; it is a new mechanic and gets its own proposal.
+
+Only `blue_and_red` has BOOST rings, so on the other three shipped maps a racer sees CHECKPOINT cues only.
 
 ## Out of scope
 
