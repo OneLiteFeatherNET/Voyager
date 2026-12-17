@@ -74,10 +74,10 @@ We're continuing this approach and want to see how far it can go. Can a team of 
 
 | Layer | Technology |
 |---|---|
-| Game Server | [Minestom](https://minestom.net/) (standalone, no vanilla code), version from `aonyx-bom` |
+| Game Server | [Minestom](https://minestom.net/) 26.2 (standalone, no vanilla code; version from `aonyx-bom` in `settings.gradle.kts`) |
 | Setup Tool | `voyager-setup`, a Minestom server |
 | Language | Java 25 |
-| Build | Gradle 9.4 + ShadowJar 9.4.0 |
+| Build | Gradle (wrapper in `gradle/wrapper/gradle-wrapper.properties`) + ShadowJar 9.4.3 |
 | Dependencies | Version catalog defined in `settings.gradle.kts` |
 | Database | PostgreSQL via Hibernate ORM + HikariCP (optional, off by default) |
 | Deployment | CloudNet v4 (primary), Kubernetes (planned) |
