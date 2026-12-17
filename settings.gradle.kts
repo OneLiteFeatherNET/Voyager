@@ -24,18 +24,21 @@ dependencyResolutionManagement {
             library("minecraft.minestom", "net.minestom", "minestom").versionRef("minestom")
             library("minecraft.minestom.testing", "net.minestom", "testing").versionRef("minestom")
             library("minecraft.cloud.paper", "org.incendo", "cloud-paper").version("2.0.1")
-            library("minecraft.cloud.minestom", "org.incendo", "cloud-minestom").version("2.0.0-SNAPSHOT")
 
             // OneLiteFeather Libraries (via aonyx-bom)
             version("aonyx-bom", "0.8.10")
             library("aonyx.bom", "net.onelitefeather", "aonyx-bom").versionRef("aonyx-bom")
             // The tree being replaced stays on the aonyx-bom it was built against. Its Minestom is 2026.05.11-1.21.11,
-            // and aonyx-bom 0.8.9 imports mycelium-bom 1.8.9, which would move it to 26.2. Never upgrade it here.
+            // and the current aonyx-bom imports a mycelium-bom that would move it to 26.2. Never upgrade it here.
             version("aonyx-bom-legacy", "0.7.1")
             library("aonyx.bom.legacy", "net.onelitefeather", "aonyx-bom").versionRef("aonyx-bom-legacy")
+            // net.minestom:testing, for the rebuild. No OneLiteFeather BOM manages it, so it is pinned to the Minestom version
+            // the aonyx-bom resolves (check with dependencyInsight on :voyager:platform runtimeClasspath). Move it with the BOM.
+            version("minestom-testing", "2026.12.05a-26.2")
+            library("minestom.testing", "net.minestom", "testing").versionRef("minestom-testing")
             // Pica, the dialog library the tutorial book uses (ADR-0039, openspec change cygnus-style-lobby). 0.1.6 is the version
-            // Cygnus uses. Its POM depends on Minestom 2026.10.07-26.2, the version aonyx-bom 0.8.9 resolves, and resolves from
-            // repo.onelitefeather.dev/releases without credentials. Pinned here because aonyx-bom 0.8.9 cannot be read anonymously.
+            // Cygnus uses. Its POM depends on Minestom 2026.10.07-26.2, a version the current aonyx-bom supersedes, and resolves from
+            // repo.onelitefeather.dev/releases without credentials. Pinned here because aonyx-bom cannot be read anonymously.
             version("pica", "0.1.6")
             library("pica", "net.onelitefeather", "pica").versionRef("pica")
             library("aves", "net.theevilreaper", "aves").withoutVersion()

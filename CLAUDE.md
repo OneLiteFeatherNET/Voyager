@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project Overview
 
 Voyager is a Minecraft elytra racing minigame — fly through cups of maps, each map has rings that
-give points. Multi-module Java project built with Gradle 9.5.1.
+give points. Multi-module Java project built with Gradle (version in `gradle/wrapper/gradle-wrapper.properties`).
 
 **The repository currently contains two trees.** The greenfield rebuild is being built alongside the
 tree it replaces; both build, both test, and `main` stays green throughout. The design that governs
@@ -25,9 +25,8 @@ The rebuild's modules live under `voyager/`. The artifact name (`voyager-*`) is 
 | `voyager-server` | `:voyager:server` | Game server composition root. |
 | `voyager-setup` | `:voyager:setup` | Setup server composition root. |
 | `voyager-cloudnet-bridge` | `:voyager:cloudnet-bridge` | CloudNet bridge extension (Minestom extension, loaded from the node's `extensions/`). The only module that names `eu.cloudnetservice..`. Never bundled. ADR-0026. |
+| `voyager-persistence` | `:voyager:persistence` | PostgreSQL player statistics: Hibernate entities, Flyway migrations and the stats writer. Off until erasure and retention exist (ADR-0037, ADR-0050). |
 | `voyager-fitness` | `:voyager:fitness` | Test-only. ArchUnit over every rebuild module. |
-
-`voyager-persistence` arrives in a later stage. See the spec's delivery plan.
 
 ### The tree being replaced
 
