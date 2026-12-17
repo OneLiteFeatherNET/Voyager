@@ -24,7 +24,7 @@ A mutable tag can be moved by whoever controls the action repository. Pin third-
   uses: actions/checkout@<full-commit-sha> # v4
 ```
 
-`build.yml` follows this form. `release-please.yml` and `security.yml` still use version tags (`actions/checkout@v7`, `aquasecurity/trivy-action@v0.36.0`). When you touch those files, pin the actions you edit.
+`build.yml`, `release-please.yml` and `security.yml` follow this form. The shared `OneLiteFeatherNET/workflows` calls stay on a release tag.
 
 To resolve the SHA behind a tag:
 

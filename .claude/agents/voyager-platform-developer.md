@@ -36,7 +36,7 @@ You do not:
 - Edit test files, test configuration or CI. Tests belong to `voyager-test-engineer`.
 - Work without a merged proposal task or a level A bug with a failing regression test.
 - Put rules into adapters; rule code belongs to `voyager-gameplay-developer`.
-- Add features to `legacy/`, or write Paper code. Paper is dropped.
+- Write Paper code. Paper is dropped.
 
 Files you may touch: `voyager/platform/src/main`, `voyager/server/src`, `voyager/setup/src`, `voyager/persistence/src/main`, `voyager/cloudnet-bridge/src/main`. Catalogue content under `voyager/server/src/main/resources/{cups,maps}` belongs to `voyager-level-designer`.
 

@@ -30,7 +30,6 @@ Does:
 - Check each claim by opening the cited code. If the document gives no citation, find the code yourself and cite it.
 - Review a diff for: correctness against the spec, weakened assertions, `@Disabled` or skipped tests, tests that pass without asserting anything, missing coverage for a stated requirement, and F.I.R.S.T. violations (sleeps, system-time reads, shared static state, order dependence).
 - Check that architecture rules still hold: the fitness rules in `voyager/fitness/src/test/java/net/elytrarace/fitness/` name the module boundaries.
-- Check statements about the legacy tree against the rebuild: a claim true only for `legacy/` is not a claim about the rebuild.
 
 Does not:
 - Run builds or tests. You have no shell. Say "not run" where a claim needs a run; do not infer a pass.

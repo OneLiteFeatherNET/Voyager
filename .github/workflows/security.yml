@@ -12,11 +12,14 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  security-events: write
 
 jobs:
   trivy:
     name: Trivy scan
+    # The shared workflow uploads the SARIF report, so only this job needs the scope.
+    permissions:
+      contents: read
+      security-events: write
     uses: OneLiteFeatherNET/workflows/.github/workflows/security-scan.yml@v2.9.1
     with:
       scan-type: "fs"
@@ -34,10 +37,10 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Generate SBOM
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -47,7 +50,7 @@ jobs:
           exit-code: '0'
 
       - name: Upload SBOM
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: sbom-cyclonedx
           path: bom.json

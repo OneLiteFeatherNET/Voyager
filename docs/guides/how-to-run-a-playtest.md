@@ -192,6 +192,5 @@ The owner playtest items that the server cannot check by itself:
 
 - [Configuration check](../reference/config-check.md) for the settings the server validates.
 - [Computer racers](../reference/com-racers.md) for the settings, the difficulty table and the known limits.
-- [Local testing](local-testing.md) for the earlier server setup.
 - [ADR-0029](../decisions/0029-dedicated-lobby-world-for-waiting-racers.md) for why waiting racers stand in a lobby world.
 - [ADR-0022](../decisions/0022-waiting-lobby-in-first-map.md), superseded by ADR-0029, for the earlier placement.
