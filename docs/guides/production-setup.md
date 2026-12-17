@@ -6,19 +6,21 @@ This guide covers deploying Voyager to production using CloudNet v4 as the orche
 
 ```
 CloudNet v4
-├── Task: ElytraRace   (Minestom standalone — game server, players connect here)
-└── Task: ElytraSetup  (Paper 1.21.5 — admin-only, map/cup creation)
+├── Task: ElytraRace   (voyager-server, a Minestom server — players connect here)
+└── Task: ElytraSetup  (voyager-setup, a Minestom server — admin-only, map/cup creation)
 ```
 
-CloudNet manages service lifecycle for both tasks. The game server reads worlds from its
-template directory and connects to a shared MariaDB instance. The Setup Server writes world
-files that are then copied into the game server template.
+CloudNet manages service lifecycle for both tasks. The game server reads its catalogue and
+worlds from its template directory. Player statistics go to PostgreSQL only when persistence is
+switched on (see "Player statistics database" in
+[How to deploy the game and setup servers on CloudNet](how-to-deploy-on-cloudnet.md)). The Setup
+Server writes world files that are then copied into the game server template.
 
 ## Prerequisites
 
 - CloudNet v4 RC16 or newer installed and running
-- MariaDB 11.8 accessible from the node(s) that run the ElytraRace task
-- Game server JAR built: `./gradlew :legacy:server:shadowJar`
+- Game server JAR built: `./gradlew :voyager:server:shadowJar`
+- Optional: a PostgreSQL database, only if player statistics are switched on
 
 ## Step 1 — Create the CloudNet task
 
@@ -69,7 +71,8 @@ CloudNet loads `ElytraRace/default/` as the working directory of each started se
 
 ```
 local/templates/ElytraRace/default/
-  app.jar          # Shadow JAR renamed from legacy/server/build/libs/Voyager-<version>.jar
+  app.jar          # Shadow JAR renamed from voyager/server/build/libs/voyager-server-<version>.jar
+  catalog/         # maps and cups
   worlds/          # Anvil world directories, one per map
     my-race-map/
       level.dat
@@ -79,59 +82,22 @@ local/templates/ElytraRace/default/
 Copy the JAR:
 
 ```bash
-cp legacy/server/build/libs/Voyager-*.jar \
+cp voyager/server/build/libs/voyager-server-*.jar \
   local/templates/ElytraRace/default/app.jar
 ```
 
 Copy world directories exported from the Setup Server into `worlds/`. Each subdirectory must
 be a valid Anvil world root (contains `region/`).
 
-## Step 3 — Configure environment variables
+## Step 3 — Configure the environment
 
-Set the following variables on the CloudNet task or on the node environment so the game server
-can reach MariaDB:
+The node provides the Velocity secret, the proxy settings and, optionally, the database
+credentials. The variables, their defaults and the way to keep secrets out of the task file are
+in [How to deploy the game and setup servers on CloudNet](how-to-deploy-on-cloudnet.md).
+Statistics stay off unless `VOYAGER_PERSISTENCE` is `on`; the schema and the database setup are
+described in `docs/reference/database.md`.
 
-| Variable      | Description           | Default           |
-|---------------|-----------------------|-------------------|
-| `DB_HOST`     | MariaDB host          | `localhost`       |
-| `DB_PORT`     | MariaDB port          | `3306`            |
-| `DB_NAME`     | Database name         | `voyager-project` |
-| `DB_USER`     | Database user         | `voyager-project` |
-| `DB_PASSWORD` | Database password     | —                 |
-
-In `local/tasks/ElytraRace.json`, add an `environmentVariables` block:
-
-```json
-"environmentVariables": {
-  "DB_HOST": "your-mariadb-host",
-  "DB_PORT": "3306",
-  "DB_NAME": "voyager-project",
-  "DB_USER": "voyager-project",
-  "DB_PASSWORD": "your-password"
-}
-```
-
-Do not store the password in the task file if the file is version-controlled. Use a secrets
-manager or inject via node environment instead.
-
-## Step 4 — Set up MariaDB
-
-Pin the MariaDB version to `11.8` in production. Using `latest` risks a major-version upgrade
-on the next container pull, which can break schema compatibility.
-
-Connect to your MariaDB instance and run:
-
-```sql
-CREATE DATABASE `voyager-project`;
-CREATE USER 'voyager-project'@'%' IDENTIFIED BY 'your-password';
-GRANT ALL PRIVILEGES ON `voyager-project`.* TO 'voyager-project'@'%';
-FLUSH PRIVILEGES;
-```
-
-The game server runs Hibernate with `hbm2ddl.auto = update`, so the schema is created
-automatically on first startup. No manual migration step is needed for a fresh database.
-
-## Step 5 — Start the service
+## Step 4 — Start the service
 
 In the CloudNet console:
 
@@ -146,7 +112,7 @@ To verify the service came up:
 service list
 ```
 
-The ElytraRace service should appear with state `RUNNING`. Connect a Minecraft 1.21.11 client
+The ElytraRace service should appear with state `RUNNING`. Connect a Minecraft 26.2 client
 to the reported address to confirm.
 
 ## JVM Flags Reference
