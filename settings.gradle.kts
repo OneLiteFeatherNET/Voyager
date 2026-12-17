@@ -91,7 +91,7 @@ dependencyResolutionManagement {
 
             // Compile-time DI for the composition root only (voyager-server). The processor generates the
             // wiring; no other module may depend on any of these or on jakarta.inject.
-            version("avaje-inject", "12.7")
+            version("avaje-inject", "12.8")
             library("avaje.inject.runtime", "io.avaje", "avaje-inject").versionRef("avaje-inject")
             library("avaje.inject.processor", "io.avaje", "avaje-inject-generator").versionRef("avaje-inject")
             library("avaje.inject.test", "io.avaje", "avaje-inject-test").versionRef("avaje-inject")
