@@ -30,7 +30,7 @@ dependencyResolutionManagement {
             library("aonyx.bom", "net.onelitefeather", "aonyx-bom").versionRef("aonyx-bom")
             // The tree being replaced stays on the aonyx-bom it was built against. Its Minestom is 2026.05.11-1.21.11,
             // and the current aonyx-bom imports a mycelium-bom that would move it to 26.2. Never upgrade it here.
-            version("aonyx-bom-legacy", "0.7.1")
+            version("aonyx-bom-legacy", "0.7.3")
             library("aonyx.bom.legacy", "net.onelitefeather", "aonyx-bom").versionRef("aonyx-bom-legacy")
             // net.minestom:testing, for the rebuild. No OneLiteFeather BOM manages it, so it is pinned to the Minestom version
             // the aonyx-bom resolves (check with dependencyInsight on :voyager:platform runtimeClasspath). Move it with the BOM.
