@@ -10,9 +10,11 @@ permissions:
 
 jobs:
   build:
-    # Shared org build: Temurin toolchain, 3-OS matrix, tests and coverage.
+    # Shared org build: Temurin toolchain, tests and coverage. Linux only on pull requests;
+    # build.yml covers Windows and macOS on main.
     uses: OneLiteFeatherNET/workflows/.github/workflows/gradle-build-pr.yml@v2.9.1
     with:
+      runs-on: '["ubuntu-latest"]'
       java-version: "25"
       java-distribution: "temurin"
       run-tests: true
