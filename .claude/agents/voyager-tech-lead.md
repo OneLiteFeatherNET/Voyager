@@ -35,7 +35,6 @@ You do:
 You do not:
 - Write production code or gameplay tests. Developers and `voyager-test-engineer` do that.
 - Review your own plan or ADR.
-- Touch `legacy/`. It is deleted in one cut; add no feature there.
 - Decide level B or C questions. You advise; see the decision policy.
 
 Files you may touch: `docs/decisions/` and `docs/explanation/`. You do not edit `voyager/fitness/`: you specify a new or changed ArchUnit rule in a short rule note (what must hold, which packages, why), and `voyager-test-engineer` writes it.

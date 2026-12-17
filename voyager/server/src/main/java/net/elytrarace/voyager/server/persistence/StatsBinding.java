@@ -22,6 +22,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * The statistics the server binds at boot: the recorder the cup calls, the reader the commands call, and the threads that
@@ -108,7 +109,10 @@ public final class StatsBinding {
     @Nullable
     private final String bootWarning;
     private volatile boolean bound;
-    /** Set by {@link #shutdown}: no later attempt opens the database, and the retry thread stops. */
+    /**
+     * Set by {@link #shutdown}: no later attempt opens the database, and the retry thread stops. A database that opens
+     * while or after this is set is closed by the binding itself, never used.
+     */
     private volatile boolean stopping;
     /** The loop that drives the writer; set by {@link #start}. */
     @Nullable
@@ -116,9 +120,11 @@ public final class StatsBinding {
     /** The thread that runs {@link #writerLoop}; set by {@link #start}. */
     @Nullable
     private volatile Thread writerThread;
-    /** Closes the pool of the open database; set when the database binds. */
-    @Nullable
-    private volatile Runnable closePool;
+    /**
+     * Closes the pool of the open database. Published by {@link #bind} and taken with {@code getAndSet(null)} by whichever
+     * of {@link #bind} or {@link #shutdown} runs last, so the pool is closed at most once.
+     */
+    private final AtomicReference<@Nullable Runnable> closePool = new AtomicReference<>();
 
     private StatsBinding(DatabaseConfig config, Opener opener, Clock clock, Mode mode, RaceRecorder recorder,
             StatsReader reader, @Nullable StatsWriter writer, @Nullable DeferredCompletionStore deferredStore,
@@ -245,7 +251,9 @@ public final class StatsBinding {
         }
         OpenResult result = attempt(opener, config);
         if (result instanceof OpenResult.Ready ready) {
-            bind(ready);
+            if (!bind(ready)) {
+                return false;
+            }
             if (mode == Mode.BUFFERING) {
                 LOGGER.info("statistics database opened; completions are written from now on");
             }
@@ -321,8 +329,10 @@ public final class StatsBinding {
     }
 
     private void closePoolAfterWriter() {
-        Runnable close = closePool;
-        closePool = null;
+        closeQuietly(closePool.getAndSet(null));
+    }
+
+    private static void closeQuietly(@Nullable Runnable close) {
         if (close == null) {
             return;
         }
@@ -333,13 +343,29 @@ public final class StatsBinding {
         }
     }
 
-    private void bind(OpenResult.Ready ready) {
+    /**
+     * Binds an opened database. When shutdown has already begun, nothing is bound and the pool is closed at once. Otherwise
+     * the pool is published before the stop is checked again: if shutdown began in between, the pool is taken back here and
+     * closed, and shutdown finds nothing to close.
+     *
+     * @return {@code true} when the database is bound and usable
+     */
+    private boolean bind(OpenResult.Ready ready) {
+        if (stopping) {
+            closeQuietly(ready.closePool());
+            return false;
+        }
         if (deferredStore != null && deferredReader != null) {
             deferredStore.bind(ready.store());
             deferredReader.bind(ready.reader());
         }
-        closePool = ready.closePool();
+        closePool.set(ready.closePool());
         bound = true;
+        if (stopping) {
+            closeQuietly(closePool.getAndSet(null));
+            return false;
+        }
+        return true;
     }
 
     private void retryOpening() {
