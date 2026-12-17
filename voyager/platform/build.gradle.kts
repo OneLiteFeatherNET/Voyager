@@ -4,14 +4,13 @@ plugins {
 }
 
 // Minestom and falco-anvil take their versions from the aonyx-bom platform below (api(platform(libs.aonyx.bom))).
-// aonyx-bom 0.8.9 imports mycelium-bom 1.8.9, which manages net.minestom:minestom at 2026.10.07-26.2, and falco-bom 3.0.1,
-// which manages falco-anvil 3.0.1. Pinning them here as well would be a second source of truth that can drift from the BOM.
+// aonyx-bom (version in settings.gradle.kts) imports mycelium-bom, which manages net.minestom:minestom, and falco-bom,
+// which manages falco-anvil. Pinning them here as well would be a second source of truth that can drift from the BOM.
 // The catalog's `minestom` alias in settings.gradle.kts is 2026.05.11-1.21.11 and belongs to the tree being replaced
 // (server, plugins/*), so it is not used here. Both `api` lines below are versionless on purpose.
 //
-// The one pin left is net.minestom:testing, which no OneLiteFeather BOM manages. It is pinned to the Minestom version
-// the BOM resolves, so the test environment and the api dependency are never on two different Minestom versions.
-val minestomTestingVersion = "2026.10.07-26.2"
+// The one pin left is net.minestom:testing, which no OneLiteFeather BOM manages. It is the catalog entry `minestom.testing`,
+// kept on the Minestom version the BOM resolves, so the test environment and the api dependency are never on two versions.
 
 dependencies {
     api(project(":voyager:api"))
@@ -65,10 +64,9 @@ dependencies {
         exclude(group = "net.kyori.adventure")
     }
 
-    // Same reasoning as the main artifact above: pinned to the exact rebuild version, not the
-    // catalog's `minestom` alias, so the test environment and the api dependency it tests against
-    // are never silently on two different Minestom versions.
-    testImplementation("net.minestom:testing:$minestomTestingVersion")
+    // Same reasoning as the main artifact above: the catalog entry `minestom.testing` follows the rebuild's Minestom, not the
+    // `minestom` alias of the tree being replaced.
+    testImplementation(libs.minestom.testing)
 
     // Test-scope JSON Schema check for map and cup files (see the json-schema-validator pin in
     // settings.gradle.kts). Never on runtimeClasspath: the adapters are the only runtime check.

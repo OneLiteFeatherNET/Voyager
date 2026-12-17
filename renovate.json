@@ -4,5 +4,12 @@
     "github>OneLiteFeatherNET/renovate:default(OneLiteFeatherNET/voyager-maintainers)",
     "github>OneLiteFeatherNET/renovate:minestom",
     "github>OneLiteFeatherNET/renovate:paper"
+  ],
+  "packageRules": [
+    {
+      "description": "net.minestom:testing uses the same calendar version scheme as net.minestom:minestom and is not managed by any BOM",
+      "matchPackageNames": ["net.minestom:testing"],
+      "versioning": "regex:^(?<major>\\d{4})\\.(?<minor>\\d{2})\\.(?<patch>\\d{2})(?<prerelease>[a-zA-Z]?)-(?<build>[A-Za-z0-9._]+)$"
+    }
   ]
 }
