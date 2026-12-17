@@ -4,37 +4,30 @@ This page describes how to build a production image for a Voyager server.
 
 ## Current state
 
-`docker/server/Dockerfile` builds the old tree: it runs `:legacy:server:shadowJar` and starts it with `-XX:+ZGenerational`. `docker/compose.yml` uses that Dockerfile and `mariadb:latest`. Neither targets the rebuild. Production runs the rebuilt servers on CloudNet (see [CloudNet v4 deployment](cloudnet.md)), so a new image is only needed for local or non-CloudNet use. The rebuilt game server is `:voyager:server`, and `:voyager:server:shadowJar` builds its fat jar.
+`docker/server/Dockerfile` builds the rebuilt game server: it runs `:voyager:server:shadowJar` in a JDK 25 stage and copies the jar into a JRE 25 stage that runs as the non-root user `voyager`. `docker/compose.yml` uses that Dockerfile. Production runs the rebuilt servers on CloudNet (see [CloudNet v4 deployment](cloudnet.md)), so the image is for local or non-CloudNet use.
+
+## Build
+
+The build resolves from the authenticated OneLiteFeather repository, so it needs a secret: a `gradle.properties` file that holds `OneLiteFeatherRepositoryUsername` and `OneLiteFeatherRepositoryPassword`. BuildKit mounts it for one step; it never lands in a layer.
+
+```bash
+docker build -f docker/server/Dockerfile \
+  --secret id=gradle_properties,src=/path/to/gradle.properties \
+  --build-arg VERSION=<version> --build-arg REVISION=$(git rev-parse HEAD) \
+  -t voyager-server .
+```
+
+The image expects the catalogue at `/app/catalog` and the worlds at `/app/worlds` (the server's relative defaults). Mount both; `docker/compose.yml` mounts `docker/catalog` and `docker/worlds`.
 
 ## Multi-stage build
 
-Build in a JDK stage and copy only the jar into a JRE stage:
-
-```dockerfile
-# syntax=docker/dockerfile:1
-FROM eclipse-temurin:25-jdk-alpine AS build
-WORKDIR /build
-COPY . .
-RUN --mount=type=cache,target=/root/.gradle \
-    ./gradlew :voyager:server:shadowJar --no-daemon
-
-FROM eclipse-temurin:25-jre-alpine AS runtime
-RUN addgroup -g 1001 -S voyager && adduser -u 1001 -S voyager -G voyager
-WORKDIR /app
-COPY --from=build --chown=voyager:voyager /build/voyager/server/build/libs/voyager-server-*.jar app.jar
-USER voyager:voyager
-EXPOSE 25565/tcp
-ENTRYPOINT ["java", "-XX:+UseZGC", "-XX:+UseCompactObjectHeaders", "-jar", "app.jar"]
-```
-
-Check the jar name against `voyager/server/build/libs/` before you copy the glob. If more than one jar matches, the `COPY` fails.
-
-Rules:
+The Dockerfile builds in a JDK stage and copies only the jar into a JRE stage. Its rules:
 
 - Run as a non-root user.
-- Use the cache mount for the Gradle home so rebuilds stay fast.
-- Add OCI labels (`org.opencontainers.image.source`, `.version`, `.revision`) through build arguments.
+- Use the cache mount for the Gradle caches so rebuilds stay fast.
+- OCI labels (`org.opencontainers.image.source`, `.version`, `.revision`) come from build arguments.
 - Never copy secrets into a layer, not even in an intermediate stage.
+- `.dockerignore` keeps `.git`, `.claude`, `run/`, build output and key files out of the build context.
 
 ## JVM flags
 
@@ -57,21 +50,6 @@ The flags that the CloudNet task uses are in `docs/deployment/cloudnet-task.json
 
 Pin the base image by digest in production and let Renovate update it. Never use `latest` in production.
 
-## .dockerignore
-
-Add a `.dockerignore` before `COPY . .` so `.git`, `.env`, key files and build output stay out of the build context. The repository has none today.
-
-```
-.git
-.idea
-.gradle
-**/build
-.env
-*.env
-*.key
-docs
-```
-
 ## Compose hardening
 
 ```yaml
@@ -85,4 +63,4 @@ services:
       - /tmp:noexec,nosuid,size=64m
 ```
 
-The game server writes under its data path, so mount that path as a volume when you set `read_only: true`. Pin `mariadb` to a version tag instead of `latest`.
+The game server writes under its data path, so mount that path as a volume when you set `read_only: true`. Compose runs the optional `postgres` service (profile `persistence`, ADR-0037) on a pinned tag; statistics stay off unless `VOYAGER_PERSISTENCE=on` (ADR-0050).
