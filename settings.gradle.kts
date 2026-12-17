@@ -26,7 +26,7 @@ dependencyResolutionManagement {
             library("minecraft.cloud.paper", "org.incendo", "cloud-paper").version("2.0.1")
 
             // OneLiteFeather Libraries (via aonyx-bom)
-            version("aonyx-bom", "0.8.10")
+            version("aonyx-bom", "0.9.0")
             library("aonyx.bom", "net.onelitefeather", "aonyx-bom").versionRef("aonyx-bom")
             // The tree being replaced stays on the aonyx-bom it was built against. Its Minestom is 2026.05.11-1.21.11,
             // and the current aonyx-bom imports a mycelium-bom that would move it to 26.2. Never upgrade it here.
