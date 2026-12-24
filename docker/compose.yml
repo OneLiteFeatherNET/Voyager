@@ -22,7 +22,7 @@ services:
 
   postgres:
     profiles: [persistence]
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     container_name: voyager-postgres
     environment:
       POSTGRES_DB: voyager
