@@ -24,7 +24,7 @@ dependencyResolutionManagement {
             // Pica, the dialog library the tutorial book uses (ADR-0039, openspec change cygnus-style-lobby). 0.1.6 is the version
             // Cygnus uses. Its POM depends on Minestom 2026.10.07-26.2, a version the current aonyx-bom supersedes, and resolves from
             // repo.onelitefeather.dev/releases without credentials. Pinned here because aonyx-bom cannot be read anonymously.
-            version("pica", "0.1.6")
+            version("pica", "0.1.7")
             library("pica", "net.onelitefeather", "pica").versionRef("pica")
             library("xerus", "net.theevilreaper", "xerus").withoutVersion()
             library("hibernate.core", "org.hibernate.orm", "hibernate-core").versionRef("hibernate")
@@ -52,7 +52,7 @@ dependencyResolutionManagement {
             // the loader stays the only runtime check. Pinned to 3.0.7, released 2026-08-20. 3.0.8 was released
             // 2026-09-30, inside the two-week cooling window before 2026-10-09, so it is not used yet.
             // Approved by the owner on 2026-10-09 (openspec change simplify-map-data-format, design decision 5).
-            version("json-schema-validator", "3.0.8")
+            version("json-schema-validator", "3.0.9")
             library("json.schema.validator", "com.networknt", "json-schema-validator").versionRef("json-schema-validator")
 
             version("junit", "6.1.2")
@@ -68,7 +68,7 @@ dependencyResolutionManagement {
 
             // Compile-time DI for the composition root only (voyager-server). The processor generates the
             // wiring; no other module may depend on any of these or on jakarta.inject.
-            version("avaje-inject", "12.7")
+            version("avaje-inject", "12.8")
             library("avaje.inject.runtime", "io.avaje", "avaje-inject").versionRef("avaje-inject")
             library("avaje.inject.processor", "io.avaje", "avaje-inject-generator").versionRef("avaje-inject")
             library("avaje.inject.test", "io.avaje", "avaje-inject-test").versionRef("avaje-inject")
@@ -95,7 +95,7 @@ dependencyResolutionManagement {
 
             // Guava and failureaccess: the LuckPerms loader needs them on the runtime class path and Minestom does not bring
             // them (spike 1.1, design.md risk R3). Pinned to the version Cygnus uses.
-            version("guava", "33.7.2-jre")
+            version("guava", "33.8.0-jre")
             library("guava", "com.google.guava", "guava").versionRef("guava")
 
             // CloudNet 4.0.0-RC17, the release the owner's network runs (ADR-0026). It was RC16 until 2026-10-11, the release Cygnus
