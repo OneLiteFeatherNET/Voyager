@@ -74,12 +74,12 @@ We're continuing this approach and want to see how far it can go. Can a team of 
 
 | Layer | Technology |
 |---|---|
-| Game Server | [Minestom](https://minestom.net/) 2026.03.25-1.21.11 (standalone, no vanilla code) |
-| Setup Tool | [Paper](https://papermc.io/) 1.21.5 + FastAsyncWorldEdit |
+| Game Server | [Minestom](https://minestom.net/) 26.2 (standalone, no vanilla code; version from `aonyx-bom` in `settings.gradle.kts`) |
+| Setup Tool | `voyager-setup`, a Minestom server |
 | Language | Java 25 |
-| Build | Gradle 9.4 + ShadowJar 9.4.0 |
+| Build | Gradle (wrapper in `gradle/wrapper/gradle-wrapper.properties`) + ShadowJar 9.4.3 |
 | Dependencies | Version catalog defined in `settings.gradle.kts` |
-| Database | MariaDB via Hibernate ORM 7 + HikariCP |
+| Database | PostgreSQL via Hibernate ORM + HikariCP (optional, off by default) |
 | Deployment | CloudNet v4 (primary), Kubernetes (planned) |
 | Commands | [Cloud](https://github.com/Incendo/cloud) (Incendo) |
 | Geometry | Apache Commons Geometry |
@@ -87,15 +87,8 @@ We're continuing this approach and want to see how far it can go. Can a team of 
 ## Project Structure
 
 ```
-voyager/                    Greenfield rebuild: api, physics, race, platform, server, setup, fitness
-legacy/server/              Standalone Minestom game server (the tree being replaced)
-legacy/plugins/game/        Legacy Paper plugin (being replaced by legacy/server/)
-legacy/plugins/setup/       Map/cup editor plugin (stays on Paper)
-legacy/shared/common/       ECS framework, services, utilities (platform-agnostic)
-legacy/shared/conversation-api/  Player prompt system (platform-agnostic)
-legacy/shared/database/     Hibernate persistence layer
-legacy/shared/spline/       Spline generation (platform-agnostic)
-tools/                      Map converter and trace recorder, outside the module graph of both trees
+voyager/                    The game: api, physics, race, platform, server, setup, persistence, cloudnet-bridge, fitness
+tools/                      Map converter and trace recorder, outside the module graph of the game
 docs/                Architecture decisions, research papers, ADRs, design specs
 .claude/agents/      The 24 AI agent definitions
 .claude/skills/      Reusable slash-command workflows
@@ -104,17 +97,11 @@ docs/                Architecture decisions, research papers, ADRs, design specs
 ## Quick Start
 
 ```bash
-# Start MariaDB for local development
-docker compose -f docker/mariadb/compose.yml up -d
-
 # Build everything
 ./gradlew build
 
-# Build the standalone server
-./gradlew :legacy:server:shadowJar
-
-# Run it (DB required — set VOYAGER_DB_URL, VOYAGER_DB_USER, VOYAGER_DB_PASSWORD or use Docker defaults)
-java -jar legacy/server/build/libs/*.jar
+# Run the game server from the shadow JAR (name the cup if more than one ships)
+./gradlew :voyager:server:runServer
 
 # Run tests
 ./gradlew test
@@ -122,12 +109,16 @@ java -jar legacy/server/build/libs/*.jar
 
 ### Environment Variables
 
+Player statistics are off unless `VOYAGER_PERSISTENCE` is `on`. The settings are in
+[`docs/reference/database.md`](docs/reference/database.md).
+
 | Variable | Default | Description |
 |---|---|---|
-| `VOYAGER_DB_URL` | `jdbc:mariadb://localhost:3306/voyager-project` | MariaDB connection URL |
-| `VOYAGER_DB_USER` | `voyager-project` | Database username |
-| `VOYAGER_DB_PASSWORD` | *(required)* | Database password |
-| `VOYAGER_DB_POOL_SIZE` | `10` | HikariCP connection pool size |
+| `VOYAGER_PERSISTENCE` | unset (`off`) | `on` keeps race results in PostgreSQL |
+| `VOYAGER_DB_URL` | none | `jdbc:postgresql://host:port/database`, required when persistence is `on` |
+| `VOYAGER_DB_USER` | none | Database role, required when persistence is `on` |
+| `VOYAGER_DB_PASSWORD` | none | Database password, required when persistence is `on` |
+| `VOYAGER_DB_POOL_SIZE` | `10` | Connection pool size, 2 to 20 |
 
 ## Branch Strategy and Releases
 

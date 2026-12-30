@@ -15,3 +15,15 @@ jobs:
   lint:
     uses: OneLiteFeatherNET/workflows/.github/workflows/pr-lint.yml@v2.9.1
     secrets: inherit
+
+  agent-team:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Test the agent team check
+        run: python3 -m unittest discover -s scripts/tests -v
+
+      - name: Check the agent team
+        run: python3 scripts/check-agent-team.py

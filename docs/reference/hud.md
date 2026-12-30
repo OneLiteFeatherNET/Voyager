@@ -237,5 +237,4 @@ promotes it. A countdown keeps the cup it began with.
 ## Related topics
 
 - [ADR-0002: Move HUD state into an ECS component](../decisions/0002-hud-as-ecs-component.md)
-- [Register an ECS system](../guides/how-to-register-an-ecs-system.md)
 - [Firework boost system](firework-boost.md)

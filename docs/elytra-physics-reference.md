@@ -2,7 +2,9 @@
 
 This document is the technical reference for elytra flight on the Voyager Minestom server. It covers the vanilla formulas, Voyager's client-authority model, velocity unit conventions, and the packets the server actually sends. All formulas are based on decompiled vanilla code (Snapshot 15w41b/15w42a, verified up to 1.21.x) and the Minecraft Wiki.
 
-For the decision record behind the authority model, see [ADR-0002: Elytra flight uses client authority for normal movement](decisions/0002-elytra-flight-client-authority.md).
+No ADR records the authority model on its own yet; [ADR-0028](decisions/0028-racers-take-off-without-a-server-impulse.md) and [ADR-0032](decisions/0032-per-map-boost-tuning.md) apply it.
+
+> **Scope.** Section 7 describes the `server` module of the tree being replaced (`legacy/server`), not the rebuild. For the formulas verified against the decompiled 26.2 source, which the rebuild targets, see [elytra-physics-26.2](reference/elytra-physics-26.2.md).
 
 ---
 
@@ -476,7 +478,7 @@ The systems that send velocity to the client are listed in [Section 7](#7-client
 
 ## 7. Client authority model
 
-Vanilla Minecraft runs elytra flight on the client. The server re-simulates the same formula to stay approximately in sync, but it only sends `Entity Velocity` packets for *external* forces — fireworks, knockback, explosions. Voyager adopts the same split. [ADR-0002](decisions/0002-elytra-flight-client-authority.md) records the decision.
+Vanilla Minecraft runs elytra flight on the client. The server re-simulates the same formula to stay approximately in sync, but it only sends `Entity Velocity` packets for *external* forces — fireworks, knockback, explosions. Voyager adopts the same split. This section describes how the tree being replaced (`legacy/server`) implements it; the rebuild's formulas are in [elytra-physics-26.2](reference/elytra-physics-26.2.md).
 
 ### 7.1 Responsibilities
 
@@ -510,7 +512,7 @@ The server sends `Entity Velocity` to a player only through one of the following
 | Ring `SLOW` collision | `RingEffectSystem` | `velocity × 0.5 × 20` under the same change guard |
 | Out-of-bounds reset | `OutOfBoundsSystem.resetPlayer` | `Vec.ZERO`, sent before the teleport completes |
 
-No other path in the server module pushes velocity for flying players. `ElytraPhysicsSystem` explicitly does not call `player.setVelocity`.
+No other path in the `legacy/server` module pushes velocity for flying players. `ElytraPhysicsSystem` explicitly does not call `player.setVelocity`.
 
 ---
 
