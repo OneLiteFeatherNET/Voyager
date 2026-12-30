@@ -1,18 +1,9 @@
-# docker compose up -d
+# docker compose -f docker/compose.yml up -d --build
+# Player statistics stay off by default (ADR-0050). To record them, start the optional database as well and set
+# the VOYAGER_* variables from the comment below:
+#   export VOYAGER_LOCAL_DB_PASSWORD=...   # nothing is written into this file
+#   docker compose -f docker/compose.yml --profile persistence up -d --build
 services:
-  mariadb:
-    image: mariadb:latest
-    container_name: voyager-mariadb
-    ports:
-      - "3306:3306"
-    environment:
-      MARIADB_ROOT_PASSWORD: voyager-project
-      MARIADB_USER: voyager-project
-      MARIADB_PASSWORD: voyager-project
-      MARIADB_DATABASE: voyager-project
-    volumes:
-      - mariadb_data:/var/lib/mysql
-
   game-server:
     build:
       context: ../
@@ -20,14 +11,25 @@ services:
     container_name: voyager-game
     ports:
       - "25565:25565"
-    depends_on:
-      - mariadb
     environment:
-      DB_HOST: mariadb
-      DB_PORT: 3306
-      DB_NAME: voyager-project
-      DB_USER: voyager-project
-      DB_PASSWORD: voyager-project
+      VOYAGER_PERSISTENCE: "${VOYAGER_PERSISTENCE:-off}"
+      VOYAGER_DB_URL: "${VOYAGER_DB_URL:-jdbc:postgresql://postgres:5432/voyager}"
+      VOYAGER_DB_USER: "${VOYAGER_DB_USER:-voyager}"
+      VOYAGER_DB_PASSWORD: "${VOYAGER_LOCAL_DB_PASSWORD:-}"
+    volumes:
+      - ./catalog:/app/catalog:ro
+      - ./worlds:/app/worlds:ro
+
+  postgres:
+    profiles: [persistence]
+    image: postgres:17-alpine
+    container_name: voyager-postgres
+    environment:
+      POSTGRES_DB: voyager
+      POSTGRES_USER: voyager
+      POSTGRES_PASSWORD: "${VOYAGER_LOCAL_DB_PASSWORD:-}"  # empty: the postgres image refuses to start, so set it
+    volumes:
+      - voyager-postgres-data:/var/lib/postgresql/data
 
 volumes:
-  mariadb_data:
+  voyager-postgres-data:

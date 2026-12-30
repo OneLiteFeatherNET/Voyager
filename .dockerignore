@@ -1,0 +1,9 @@
+.git
+.gradle
+.claude
+.idea
+**/build
+run/
+.env
+*.env
+*.key
