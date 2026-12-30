@@ -90,6 +90,14 @@ dependencies {
     implementation(libs.pica)
 }
 
+// The shipped course the ring cue budget is measured on, copied onto the test classpath so that the test opens no
+// path outside its module. Copied at build time, not committed here, so it cannot drift from the file the server ships.
+tasks.processTestResources {
+    from(rootProject.file("voyager/server/src/main/resources/maps/blue_and_red.json")) {
+        into("budget")
+    }
+}
+
 // VelocityExitCustomTpsTest proves VelocityExit reads ServerFlag.SERVER_TICKS_PER_SECOND rather
 // than a literal 20. That flag is a `static final int` read once, from a system property, the
 // first time ServerFlag loads in a JVM, so System.setProperty from inside a test method would be

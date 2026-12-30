@@ -23,6 +23,7 @@ import net.elytrarace.voyager.platform.hud.RaceHud;
 import net.elytrarace.voyager.platform.hud.StartCountdown;
 import net.elytrarace.voyager.platform.hud.WaitBar;
 import net.elytrarace.voyager.platform.render.GuideLineRenderer;
+import net.elytrarace.voyager.platform.render.RingCueRenderer;
 import net.elytrarace.voyager.platform.stats.CupCompletions;
 import net.elytrarace.voyager.platform.stats.RaceCompletions;
 import net.elytrarace.voyager.platform.stats.RaceParticipant;
@@ -37,6 +38,7 @@ import net.elytrarace.voyager.platform.tick.RacePhaseListener;
 import net.elytrarace.voyager.platform.world.MapInstances;
 import net.elytrarace.voyager.platform.world.PendingArrival;
 import net.elytrarace.voyager.platform.world.WorldHealth;
+import net.elytrarace.voyager.race.cue.RingOutline;
 import net.elytrarace.voyager.race.effect.RingEffectRegistry;
 import net.elytrarace.voyager.race.effect.RingEffectSequence;
 import net.elytrarace.voyager.race.glide.GlideOut;
@@ -227,6 +229,11 @@ public final class CupSession implements RacePhaseListener {
      * for it.
      */
     private final GuideLineRenderer lines = new GuideLineRenderer();
+
+    /** The cue at each ring by its type, per racer and next to the line it shares its packet budget with. */
+    private final RingCueRenderer cues = new RingCueRenderer(RingOutline::points);
+
+    private boolean drawRingCues = true;
 
     /** The flight HUD, for the same reason {@link #lines} is built here rather than injected. */
     private final RaceHud hud = new RaceHud();
@@ -943,6 +950,14 @@ public final class CupSession implements RacePhaseListener {
                         .formatted(cup.key().asString(), name)));
     }
 
+    /**
+     * Stops this session drawing the ring cues. It exists for the test that flies one course with and without them and
+     * compares the results; a server has no switch for the cues.
+     */
+    void switchOffRingCues() {
+        drawRingCues = false;
+    }
+
     @Override
     public void raceTick(RaceClock clock) {
         MapDefinition map = currentMap;
@@ -991,6 +1006,9 @@ public final class CupSession implements RacePhaseListener {
             // starts at the last ring passed, so the segment being flown stays drawn until the next ring
             // is passed. A racer who was sent back on this tick is shown the run they were sent back with.
             lines.render(racer, map, shown.progress().passedCount(), racerClock.gameTick());
+            if (drawRingCues) {
+                cues.render(racer, map, shown.progress().passedCount(), racerClock.gameTick());
+            }
         }
         // Competitors are advanced after the human loop: they are not in the players supplier, and nothing
         // above reads their runs. A competitor the cup holds no run for is not on this course, and is skipped.

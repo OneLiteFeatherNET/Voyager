@@ -72,6 +72,7 @@ the same address.
 | The server reaches its maximum during the countdown | The countdown is shortened to 10 seconds from that moment. It is never lengthened, and a committed start is not shortened. |
 | The last three seconds of the lobby | The digits 3, 2, 1 and `GO` are shown, and the racer is placed on the spawn facing the first ring with the elytra and the rockets in hand. |
 | GO | The racer is released, not launched, still facing the first ring. The subtitle `Jump, then deploy your elytra.` appears with the title. The racer jumps and deploys the elytra; a rocket is refused until the racer is gliding, so the rocket comes after the deployment. |
+| Racing | The racing line runs along the course, and each ring ahead with an effect has an outline within 120 blocks: flames for `BOOST`, snowflakes for `SLOW`, green glints for `CHECKPOINT`. Passed rings have none. |
 | A racer leaves before the last three seconds | The lobby is cancelled and the room returns to waiting. The remaining racers are told `Start cancelled: <online> of <needed> racers online. Waiting for more.` A new countdown starts from its full length once the minimum is met again. |
 | A racer leaves in the last three seconds | The start is committed. The first map starts for the racers still online, and they are released at GO. |
 | A racer joins while a map is racing | The racer is told `A cup is running. You join at the next map.` and enters the next map when it starts. |
