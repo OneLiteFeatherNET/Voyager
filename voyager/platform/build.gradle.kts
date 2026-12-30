@@ -143,8 +143,3 @@ tasks.check {
     dependsOn(tpsFlagTest)
 }
 
-// The artifact keeps the name it had before the module moved under voyager/: the project name is now the
-// last path segment alone, so the base name is pinned rather than left to derive "platform".
-base {
-    archivesName = "voyager-platform"
-}
