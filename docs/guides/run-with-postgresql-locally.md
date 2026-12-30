@@ -4,8 +4,7 @@ This guide starts a throwaway PostgreSQL 17 database on your machine and runs th
 race results and player statistics are recorded. The database is for development only. The production setup is in
 `docs/guides/how-to-deploy-on-cloudnet.md`, and the settings are listed in `docs/reference/database.md`.
 
-The database listens on `127.0.0.1:55432`. It does not share the port, the volume or the container of the MariaDB database
-in `docker/mariadb/`.
+The database listens on `127.0.0.1:55432`.
 
 ## Prerequisites
 
