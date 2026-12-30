@@ -90,6 +90,8 @@ Rings are read in array order. The position of a ring in `rings` is its index: t
 | `points` | integer | Yes | None. | Missing, not a whole number, or outside `[0, 100]`. |
 | `type` | string | Yes | None. | Missing, or not one of `STANDARD`, `BOOST`, `SLOW`, `CHECKPOINT`. A misspelt type is refused rather than read as `STANDARD`. |
 
+A racer sees the type of an upcoming ring before reaching it, as an outline of particles in the ring's plane: `BOOST` in `FLAME`, `SLOW` in `SNOWFLAKE` and `CHECKPOINT` in `HAPPY_VILLAGER` (green). A `STANDARD` ring has no outline. A ring the racer has passed is no longer drawn, and an outline is sent only within 120 blocks of the racer. Of the shipped maps, only `blue_and_red` has `BOOST` rings.
+
 A ring of type `CHECKPOINT` is the reset target. When a racer is reset, the racer returns to the last `CHECKPOINT` ring they passed, and the rings passed after it are removed from their run (see [course reset](course-reset.md)). A map with no `CHECKPOINT` ring resets every racer to the map's spawn. A `CHECKPOINT` ring applies no velocity effect; only `BOOST` and `SLOW` do.
 
 ### Vectors
