@@ -24,7 +24,7 @@ dependencyResolutionManagement {
             // Pica, the dialog library the tutorial book uses (ADR-0039, openspec change cygnus-style-lobby). 0.1.6 is the version
             // Cygnus uses. Its POM depends on Minestom 2026.10.07-26.2, a version the current aonyx-bom supersedes, and resolves from
             // repo.onelitefeather.dev/releases without credentials. Pinned here because aonyx-bom cannot be read anonymously.
-            version("pica", "0.1.6")
+            version("pica", "0.1.7")
             library("pica", "net.onelitefeather", "pica").versionRef("pica")
             library("xerus", "net.theevilreaper", "xerus").withoutVersion()
             library("hibernate.core", "org.hibernate.orm", "hibernate-core").versionRef("hibernate")
