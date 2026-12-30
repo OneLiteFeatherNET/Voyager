@@ -1,6 +1,6 @@
 package net.elytrarace.voyager.platform.lobby.items;
 
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.LobbyMessages;
 import net.kyori.adventure.text.Component;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.entity.Player;
@@ -52,8 +52,8 @@ public final class LobbyItems {
     @Contract(pure = true)
     public static ItemStack leaveItem() {
         return ItemStack.builder(Material.DARK_OAK_DOOR)
-                .set(DataComponents.CUSTOM_NAME, Messages.leaveItemName())
-                .set(DataComponents.LORE, java.util.List.of(Messages.leaveItemLore()))
+                .set(DataComponents.CUSTOM_NAME, LobbyMessages.leaveItemName())
+                .set(DataComponents.LORE, java.util.List.of(LobbyMessages.leaveItemLore()))
                 .build()
                 .withTag(KIND, LEAVE_VALUE);
     }
@@ -61,7 +61,7 @@ public final class LobbyItems {
     /** The tutorial book, named "Tutorial". */
     @Contract(pure = true)
     public static ItemStack tutorialItem() {
-        Component name = Messages.tutorialItemName();
+        Component name = LobbyMessages.tutorialItemName();
         return ItemStack.builder(Material.ENCHANTED_BOOK)
                 .set(DataComponents.CUSTOM_NAME, name)
                 .build()

@@ -13,7 +13,7 @@ import java.util.OptionalInt;
  * Minestom type, so the order and the buttons are testable without a server.
  *
  * <p>The pages are how to play, rockets, the BOOST and SLOW rings, checkpoints and resets, and medals. Each page's text is a
- * translation key in {@code Messages}, in both bundles.
+ * translation key in {@code TutorialMessages}, in both bundles.
  */
 @ApiStatus.Internal
 @NotNullByDefault

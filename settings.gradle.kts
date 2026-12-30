@@ -7,7 +7,7 @@ plugins {
 dependencyResolutionManagement {
     versionCatalogs {
         create("libs") {
-            version("hibernate", "7.3.11.Final")
+            version("hibernate", "7.3.12.Final")
             version("flyway", "12.11.0")
             version("jetbrains-annotations", "26.1.0")
             version("archunit", "1.5.1")

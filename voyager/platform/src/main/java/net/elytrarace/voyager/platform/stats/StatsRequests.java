@@ -1,6 +1,6 @@
 package net.elytrarace.voyager.platform.stats;
 
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.StatsMessages;
 import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.Nullable;
 
@@ -140,13 +140,13 @@ public final class StatsRequests {
             } else if (replies < REPLIES_PER_TICK && !now.isBefore(request.deadline)) {
                 waiting.remove();
                 request.answered = true;
-                send(request.replyTo, List.of(Messages.statsUnavailable()));
+                send(request.replyTo, List.of(StatsMessages.statsUnavailable()));
                 replies++;
             }
         }
         Consumer<Component> target;
         while (replies < REPLIES_PER_TICK && (target = refused.poll()) != null) {
-            send(target, List.of(Messages.statsUnavailable()));
+            send(target, List.of(StatsMessages.statsUnavailable()));
             replies++;
         }
         Finished<?> result;
@@ -172,7 +172,7 @@ public final class StatsRequests {
         Request<T> request = result.request();
         request.answered = true;
         List<Component> lines = result.failed()
-                ? List.of(Messages.statsUnavailable())
+                ? List.of(StatsMessages.statsUnavailable())
                 : request.answer.apply(result.value());
         send(request.replyTo, lines);
     }

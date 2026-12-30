@@ -2,11 +2,6 @@ plugins {
     id("voyager.java-conventions")
 }
 
-// The artifact keeps the voyager- prefix of the other rebuild modules; the project name is the last path segment alone.
-base {
-    archivesName = "voyager-persistence"
-}
-
 dependencies {
     implementation(project(":voyager:api"))
     implementation(libs.hibernate.core)
