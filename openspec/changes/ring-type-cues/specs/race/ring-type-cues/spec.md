@@ -13,8 +13,9 @@ and changes nothing in the race.
 
 WHILE a racer has an unfinished run on a map, THE SYSTEM SHALL draw that racer the cue of every ring of type `BOOST`, `SLOW` or
 `CHECKPOINT` whose index is at least the racer's passed count and that lies within the cue reach of the racer. THE SYSTEM SHALL
-send the cue to that racer only. THE SYSTEM SHALL NOT draw the cue of a ring whose index is below the racer's passed count, and
-SHALL NOT fade it.
+send the cue to that racer only. THE SYSTEM SHALL NOT send cue points of a ring whose index is below the racer's passed count,
+and SHALL NOT fade it. Points already sent stay in the client until their particle's life ends (up to about 5 seconds); "not
+drawn" means no further packets are sent.
 
 #### Scenario: Upcoming BOOST ring in reach
 - **WHEN** a racer has passed two rings of a map and ring 5, a BOOST ring, is within the cue reach of the racer
@@ -150,7 +151,8 @@ reach or its refresh. THE SYSTEM SHALL NOT use a cue point to decide whether a r
 **Priority:** MoSCoW Must
 
 THE SYSTEM SHALL keep, for the shipped 35-ring map with sixteen racers, the particle packets of the racing line and of the ring
-cues together at most 30,000 per second in total and at most 2,000 per second for one racer. The limits are the owner's of
+cues together at most 30,000 per second in total and at most 2,000 per second for one racer with no missed ring; whether the
+per-racer limit also holds for a racer with a missed ring is open for the owner (design Q6). The limits are the owner's of
 2026-10-13 (ADR-0030); this requirement does not raise them. The cues' share is bounded by the reserve the line leaves: at most
 300 packets per second for the worst racer and at most 14,900 in total.
 

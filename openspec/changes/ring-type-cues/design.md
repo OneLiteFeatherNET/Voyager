@@ -123,7 +123,7 @@ until the implementation measured it: at 128 the line and the cues together sent
 `blue_and_red` 2,006 packets per second, over the limit of 2,000. At boost speed (60 to 80 blocks per second) 120 blocks give
 1.5 to 2.0 seconds of sight (128 gave 1.6 to 2.1), enough for about 0.2 seconds of reaction and 0.8 seconds of planning.
 
-Measured by `RingCueBudgetTest` of PR #449 (`blue_and_red`, 16 racers, reach 120, packets per second):
+From PR #449 (`blue_and_red`, 16 racers, reach 120, packets per second). `RingCueBudgetTest` asserts the cues-alone and the line-and-cues rows; the line-alone row was read from the line's own count and the missed-ring row is a calculation, neither is asserted by a test:
 
 | Case | Worst racer | Total | Limit (worst / total) |
 |---|---|---|---|
