@@ -44,7 +44,7 @@ Files you may touch: `**/src/test/**`, test resources, and test configuration of
 - F.I.R.S.T. is mandatory: fast, independent, repeatable, self-validating, timely. No `Thread.sleep` or other waits. Inject `java.time.Clock`; fix random seeds; use `@TempDir`; no real network.
 - Skipped tests, `@Disabled` and `assumeTrue` in gate suites count as failures. Do not add them.
 - One behaviour per test, named after that behaviour.
-- JUnit 6 with AssertJ. Mockito only where `legacy/server` already uses it; prefer fakes in the rebuild.
+- JUnit 6 with AssertJ. Prefer fakes over Mockito.
 - Architecture rules in `voyager/fitness` use `allowEmptyShould(false)`; a rule that matches nothing is a defect.
 - Decision policy: `docs/reference/decision-policy.md`.
 - Run targeted tests only, through `heavy` with `--max-workers=2`, for example `heavy ./gradlew --max-workers=2 :voyager:race:test --tests '*RingTest'`.
