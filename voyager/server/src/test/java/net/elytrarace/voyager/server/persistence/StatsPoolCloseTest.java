@@ -28,7 +28,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * The connection pool of the statistics binding and the stop path, with fakes only: a store and a reader that do nothing,
  * a pool closer that counts its calls, and a clock the test controls. No thread is started and no wall clock is read, so
  * the attempt to open the database runs on the test's thread, and "the shutdown begins while the opening is in flight" is
- * reproduced by calling {@link StatsBinding#shutdown} from inside the opener.
+ * reproduced by calling {@link StatsBinding#shutdown} from inside the opener. The narrower overlap, a shutdown after the
+ * first stop check of the binding, is placed there with {@code beforePoolPublished}.
  */
 class StatsPoolCloseTest {
 
@@ -82,6 +83,30 @@ class StatsPoolCloseTest {
         assertThat(usable)
                 .as("a database that opens after the stop began is not used, so the attempt must report it unavailable")
                 .isFalse();
+    }
+
+    @Test
+    void aShutdownBetweenTheStopCheckAndThePublishingOfThePoolStillClosesItOnce() {
+        AtomicInteger poolCloses = new AtomicInteger();
+        StatsBinding binding = bufferingThenOpen(poolCloses);
+        binding.beforePoolPublished(() -> binding.shutdown(StatsBinding.SHUTDOWN_DRAIN));
+
+        boolean usable = binding.attemptOpen();
+
+        assertThat(poolCloses.get())
+                .as("the shutdown found no pool yet, so the binding must take it back and close it once itself")
+                .isEqualTo(1);
+        assertThat(usable)
+                .as("a database whose stop began while it was being bound is not used")
+                .isFalse();
+    }
+
+    /** A binding that fails to open at boot (buffering) and opens on its second attempt. */
+    private static StatsBinding bufferingThenOpen(AtomicInteger poolCloses) {
+        AtomicInteger attempts = new AtomicInteger();
+        return StatsBinding.of(enabled(), new FixedClock(NOW), QUIET, (config, log) -> attempts.incrementAndGet() == 1
+                ? new OpenResult.Failed("the first connection was refused")
+                : new OpenResult.Ready(new NoStore(), new NoReader(), poolCloses::incrementAndGet));
     }
 
     /**
