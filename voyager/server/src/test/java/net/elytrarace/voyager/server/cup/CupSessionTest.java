@@ -20,7 +20,8 @@ import net.minestom.server.ServerFlag;
 import net.elytrarace.voyager.platform.cup.CupSession;
 import net.elytrarace.voyager.platform.cup.TickPipeline;
 import net.elytrarace.voyager.platform.flight.FlightTracker;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.RaceMessages;
+import net.elytrarace.voyager.platform.text.ResultMessages;
 import net.elytrarace.voyager.platform.tick.FlightTick;
 import net.elytrarace.voyager.platform.world.MapInstances;
 import net.elytrarace.voyager.platform.cup.MapTransition;
@@ -824,7 +825,7 @@ class CupSessionTest {
 
         fixture.runUntilRacing();
 
-        Component ridgeBanner = Messages.mapBanner(1, 2, DisplayName.component(RIDGE_RUN.key(), RIDGE_RUN.displayName()), RIDGE_RUN.rings().size(),
+        Component ridgeBanner = RaceMessages.mapBanner(1, 2, DisplayName.component(RIDGE_RUN.key(), RIDGE_RUN.displayName()), RIDGE_RUN.rings().size(),
                 RIDGE_RUN.referenceTime());
         assertThat(chat.collect().stream().map(SystemChatPacket::message).filter(ridgeBanner::equals))
                 .hasSize(1);
@@ -834,7 +835,7 @@ class CupSessionTest {
      * The chat banner names the map by its display name, not by its id.
      *
      * <p>A player reads the banner, not the file, so the id {@code ridge-run} must not reach the chat at all: the
-     * banner is compared with the one {@code Messages} builds from the display name.
+     * banner is compared with the one {@code RaceMessages} builds from the display name.
      */
     @Test
     void theChatBannerNamesTheMapByItsDisplayName(Env env) throws IOException {
@@ -846,7 +847,7 @@ class CupSessionTest {
 
         fixture.runUntilRacing();
 
-        Component banner = Messages.mapBanner(1, 2, DisplayName.component(named.key(), named.displayName()),
+        Component banner = RaceMessages.mapBanner(1, 2, DisplayName.component(named.key(), named.displayName()),
                 named.rings().size(), named.referenceTime());
         assertThat(chat.collect().stream().map(SystemChatPacket::message))
                 .describedAs("the banner names the map by its display name")
@@ -871,7 +872,7 @@ class CupSessionTest {
 
         assertThat(chat.collect().stream().map(SystemChatPacket::message))
                 .describedAs("the standings heading names the cup by its display name")
-                .contains(Messages.cupHeading(DisplayName.component(named.key(), named.displayName())));
+                .contains(ResultMessages.cupHeading(DisplayName.component(named.key(), named.displayName())));
     }
 
     /**
@@ -943,7 +944,7 @@ class CupSessionTest {
      *
      * <p>Chat is the surface with memory: it is the only thing still on screen when the next map's
      * countdown starts, and it is where a result goes when the title that carried it has faded. The
-     * lines are compared against the ones {@code Messages} builds rather than against text, so this
+     * lines are compared against the ones the {@code *Messages} classes build rather than against text, so this
      * stays a statement about the result being sent and not about its wording — the wording is
      * pinned once, in {@code MessageBundleTest}.
      */
@@ -964,11 +965,11 @@ class CupSessionTest {
         List<Component> lines = chat.collect().stream().map(SystemChatPacket::message).toList();
         assertThat(lines)
                 .describedAs("the map result, with the placement bonus already awarded")
-                .contains(Messages.mapResult(DisplayName.component(RIDGE_RUN.key(), RIDGE_RUN.displayName()), ridge.ringPoints(), ridge.medalPoints(),
+                .contains(ResultMessages.mapResult(DisplayName.component(RIDGE_RUN.key(), RIDGE_RUN.displayName()), ridge.ringPoints(), ridge.medalPoints(),
                         ridge.medal(), ridge.placementBonus(), ridge.total()));
         assertThat(lines)
                 .describedAs("and the standings the cup ends on")
-                .contains(Messages.cupHeading(DisplayName.component(CUP.key(), CUP.displayName())));
+                .contains(ResultMessages.cupHeading(DisplayName.component(CUP.key(), CUP.displayName())));
     }
 
     /**
@@ -995,7 +996,7 @@ class CupSessionTest {
 
         assertThat(titles.collect().stream().map(SetTitleTextPacket::title))
                 .describedAs("the last digit and then GO")
-                .contains(Messages.countdownDigit(1), Messages.go());
+                .contains(RaceMessages.countdownDigit(1), RaceMessages.go());
         assertThat(subtitles.collect().stream().map(SetTitleSubTitlePacket::subtitle))
                 .contains(Component.empty());
         assertThat(timings.collect())

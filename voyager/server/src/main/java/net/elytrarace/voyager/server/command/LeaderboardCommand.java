@@ -8,7 +8,7 @@ import net.elytrarace.voyager.platform.catalog.CatalogHolder;
 import net.elytrarace.voyager.platform.catalog.writer.LayoutVersion;
 import net.elytrarace.voyager.platform.stats.StatsReplies;
 import net.elytrarace.voyager.platform.stats.StatsRequests;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.StatsMessages;
 import net.minestom.server.command.CommandSender;
 import net.minestom.server.command.builder.Command;
 import net.minestom.server.command.builder.arguments.ArgumentType;
@@ -35,19 +35,19 @@ public final class LeaderboardCommand extends Command {
     public LeaderboardCommand(CatalogHolder catalog, StatsReader reader, StatsRequests requests) {
         super("leaderboard");
         ArgumentWord map = ArgumentType.Word(MAP);
-        setDefaultExecutor((sender, context) -> sender.sendMessage(Messages.statsUsage()));
+        setDefaultExecutor((sender, context) -> sender.sendMessage(StatsMessages.statsUsage()));
         addSyntax((sender, context) -> leaderboard(sender, catalog, reader, requests, context.get(map)), map);
     }
 
     private static void leaderboard(CommandSender sender, CatalogHolder catalog, StatsReader reader,
             StatsRequests requests, String mapKey) {
         if (!reader.recorded()) {
-            sender.sendMessage(Messages.statsNotRecorded());
+            sender.sendMessage(StatsMessages.statsNotRecorded());
             return;
         }
         Optional<MapDefinition> found = catalog.current().snapshot().mapByName(mapKey);
         if (found.isEmpty()) {
-            sender.sendMessage(Messages.statsUnknownMap(mapKey));
+            sender.sendMessage(StatsMessages.statsUnknownMap(mapKey));
             return;
         }
         MapDefinition map = found.get();

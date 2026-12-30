@@ -125,6 +125,9 @@ public final class StatsBinding {
      * of {@link #bind} or {@link #shutdown} runs last, so the pool is closed at most once.
      */
     private final AtomicReference<@Nullable Runnable> closePool = new AtomicReference<>();
+    /** Does nothing outside a test; see {@link #beforePoolPublished}. */
+    private volatile Runnable beforePoolPublished = () -> {
+    };
 
     private StatsBinding(DatabaseConfig config, Opener opener, Clock clock, Mode mode, RaceRecorder recorder,
             StatsReader reader, @Nullable StatsWriter writer, @Nullable DeferredCompletionStore deferredStore,
@@ -344,6 +347,14 @@ public final class StatsBinding {
     }
 
     /**
+     * Test seam: runs {@code action} inside {@link #bind}, after its first stop check and before the pool is published. A
+     * shutdown in that window finds no pool to close, and no public call can place one there.
+     */
+    void beforePoolPublished(Runnable action) {
+        beforePoolPublished = action;
+    }
+
+    /**
      * Binds an opened database. When shutdown has already begun, nothing is bound and the pool is closed at once. Otherwise
      * the pool is published before the stop is checked again: if shutdown began in between, the pool is taken back here and
      * closed, and shutdown finds nothing to close.
@@ -359,6 +370,7 @@ public final class StatsBinding {
             deferredStore.bind(ready.store());
             deferredReader.bind(ready.reader());
         }
+        beforePoolPublished.run();
         closePool.set(ready.closePool());
         bound = true;
         if (stopping) {

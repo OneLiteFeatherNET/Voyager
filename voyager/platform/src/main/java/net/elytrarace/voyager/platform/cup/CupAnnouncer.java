@@ -8,7 +8,8 @@ import net.elytrarace.voyager.api.race.MedalTier;
 import net.elytrarace.voyager.api.race.Ring;
 import net.elytrarace.voyager.platform.hud.RaceFeedback;
 import net.elytrarace.voyager.platform.text.DisplayName;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.RaceMessages;
+import net.elytrarace.voyager.platform.text.ResultMessages;
 import net.elytrarace.voyager.race.cup.CupStanding;
 import net.elytrarace.voyager.race.flow.RaceClock;
 import net.elytrarace.voyager.race.run.RaceRun;
@@ -80,7 +81,7 @@ public final class CupAnnouncer {
             RaceFeedback.ringPassed(racer, passed.index(), map.rings().size());
         }
         if (run.finished() && !wasFinished) {
-            racer.sendMessage(Messages.finished(nameOf(map), clock.elapsed()));
+            racer.sendMessage(RaceMessages.finished(nameOf(map), clock.elapsed()));
             LOGGER.info("{} finished '{}' on tick {} ({})",
                     racer.getUsername(), map.key().asString(), clock.gameTick(), seconds(clock.elapsed()));
         }
@@ -106,12 +107,12 @@ public final class CupAnnouncer {
         }
         int ringCount = map.rings().size();
         if (score.medal() == MedalTier.DNF) {
-            racer.sendMessage(Messages.mapResultDnf(nameOf(map), ringsPassed, ringCount, score.total()));
-            RaceFeedback.mapResult(racer, MedalTier.DNF, Messages.mapResultSubtitleDnf(ringsPassed, ringCount));
+            racer.sendMessage(ResultMessages.mapResultDnf(nameOf(map), ringsPassed, ringCount, score.total()));
+            RaceFeedback.mapResult(racer, MedalTier.DNF, ResultMessages.mapResultSubtitleDnf(ringsPassed, ringCount));
             return;
         }
         // The breakdown is in chat only (UX-1): the title and the subtitle carry the medal and the next goal.
-        racer.sendMessage(Messages.mapResult(nameOf(map), score.ringPoints(), score.medalPoints(),
+        racer.sendMessage(ResultMessages.mapResult(nameOf(map), score.ringPoints(), score.medalPoints(),
                 score.medal(), score.placementBonus(), score.total()));
         Optional<Component> place = placeLine(racer.getUuid(), standing, names, best);
         if (place.isPresent()) {
@@ -147,12 +148,12 @@ public final class CupAnnouncer {
         MapStanding.Place place = placed.get();
         Component line;
         if (place.rival().isEmpty() || place.gap().isEmpty()) {
-            line = Messages.placeAlone(place.place(), place.of());
+            line = ResultMessages.placeAlone(place.place(), place.of());
         } else if (place.rivalIsAhead()) {
-            line = Messages.placeBehind(place.place(), place.of(), place.gap().get(),
+            line = ResultMessages.placeBehind(place.place(), place.of(), place.gap().get(),
                     names.apply(place.rival().get()));
         } else {
-            line = Messages.placeAhead(place.place(), place.of(), place.gap().get(),
+            line = ResultMessages.placeAhead(place.place(), place.of(), place.gap().get(),
                     names.apply(place.rival().get()));
         }
         if (best.isPresent()) {
@@ -164,10 +165,10 @@ public final class CupAnnouncer {
     /** The clause a place line ends with, for how the finish stands against the stored best. */
     private static Component personalBestClause(PersonalBestComparison comparison) {
         return switch (comparison.outcome()) {
-            case NEW_BEST -> Messages.personalBestNew(comparison.delta());
-            case SLOWER -> Messages.personalBestSlower(comparison.delta());
-            case EQUAL -> Messages.personalBestEqual();
-            case FIRST_RUN -> Messages.personalBestFirst();
+            case NEW_BEST -> ResultMessages.personalBestNew(comparison.delta());
+            case SLOWER -> ResultMessages.personalBestSlower(comparison.delta());
+            case EQUAL -> ResultMessages.personalBestEqual();
+            case FIRST_RUN -> ResultMessages.personalBestFirst();
         };
     }
 
@@ -178,7 +179,7 @@ public final class CupAnnouncer {
      * @param time the time it finished the map in
      */
     public void announceComputerFinish(int number, Duration time) {
-        broadcast(Messages.computerRacerFinished(number, time));
+        broadcast(RaceMessages.computerRacerFinished(number, time));
     }
 
     /**
@@ -188,7 +189,7 @@ public final class CupAnnouncer {
     private static Component nextGoalSubtitle(MapDefinition map, MapScore score) {
         Duration completion = score.completionTime().orElse(clockLengthOf(map));
         return MedalCountdown.nextGoal(score.medal(), completion, map.referenceTime(), MedalBrackets.DEFAULT)
-                .map(goal -> Messages.mapResultNextGoal(goal.saving(), goal.tier()))
+                .map(goal -> ResultMessages.mapResultNextGoal(goal.saving(), goal.tier()))
                 .orElse(Component.empty());
     }
 
@@ -216,8 +217,8 @@ public final class CupAnnouncer {
         entries.sort(STANDING_ORDER);
         LOGGER.info("Cup '{}' finished with {} classified racer(s)", cup.key().asString(), entries.size());
         int ringsTotal = maps.stream().mapToInt(map -> map.rings().size()).sum();
-        Component heading = Messages.cupHeading(nameOf(cup));
-        Component mapLine = Messages.cupMaps(maps.stream().map(CupAnnouncer::nameOf).toList());
+        Component heading = ResultMessages.cupHeading(nameOf(cup));
+        Component mapLine = ResultMessages.cupMaps(maps.stream().map(CupAnnouncer::nameOf).toList());
         // Each racer reads the standings with their own line marked, so the block is sent to each one separately.
         for (Player racer : new ArrayList<>(players.get())) {
             racer.sendMessage(heading);
@@ -262,10 +263,10 @@ public final class CupAnnouncer {
     private Component rowFor(Entry entry, int place, UUID viewer, int mapCount, int ringsTotal) {
         Optional<Duration> bestTime = Optional.ofNullable(entry.bestTime());
         if (entry.human() != null) {
-            return Messages.cupRow(place, displayName(entry.human()), entry.points(), bestTime, entry.mapsFinished(),
+            return ResultMessages.cupRow(place, displayName(entry.human()), entry.points(), bestTime, entry.mapsFinished(),
                     mapCount, entry.ringsPassed(), ringsTotal, entry.human().equals(viewer));
         }
-        return Messages.cupRow(place, Messages.computerRacerName(entry.computer().number()), 0, bestTime,
+        return ResultMessages.cupRow(place, RaceMessages.computerRacerName(entry.computer().number()), 0, bestTime,
                 entry.mapsFinished(), mapCount, Optional.empty(), ringsTotal, false);
     }
 
@@ -283,7 +284,7 @@ public final class CupAnnouncer {
     private void announceCupPlace(UUID playerId, int place, int points) {
         for (Player racer : players.get()) {
             if (racer.getUuid().equals(playerId)) {
-                RaceFeedback.placement(racer, place, Messages.placeTitle(place), Messages.placePoints(points));
+                RaceFeedback.placement(racer, place, ResultMessages.placeTitle(place), ResultMessages.placePoints(points));
                 return;
             }
         }
@@ -299,10 +300,10 @@ public final class CupAnnouncer {
     private Component displayName(UUID playerId) {
         for (Player racer : players.get()) {
             if (racer.getUuid().equals(playerId)) {
-                return Messages.racerName(racer.getUsername());
+                return RaceMessages.racerName(racer.getUsername());
             }
         }
-        return Messages.departed();
+        return RaceMessages.departed();
     }
 
     /**
@@ -312,7 +313,7 @@ public final class CupAnnouncer {
     public void announceMapIntro(MapDefinition map) {
         Component name = nameOf(map);
         String authors = map.authors().stream().map(Author::name).collect(Collectors.joining(", "));
-        Component subtitle = authors.isEmpty() ? null : Messages.mapIntroSubtitle(authors);
+        Component subtitle = authors.isEmpty() ? null : RaceMessages.mapIntroSubtitle(authors);
         for (Player racer : new ArrayList<>(players.get())) {
             RaceFeedback.mapIntro(racer, name, subtitle);
         }

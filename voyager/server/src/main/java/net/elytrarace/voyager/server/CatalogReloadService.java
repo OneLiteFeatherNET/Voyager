@@ -2,7 +2,7 @@ package net.elytrarace.voyager.server;
 
 import net.elytrarace.voyager.platform.catalog.CatalogHolder;
 import net.elytrarace.voyager.platform.catalog.ReloadOutcome;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.CommandMessages;
 import net.kyori.adventure.text.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,24 +57,24 @@ public final class CatalogReloadService {
                     holder.offer(applied.loaded());
                     for (String warning : applied.warnings()) {
                         LOGGER.warn(warning);
-                        reply.accept(Messages.reloadWarning(warning));
+                        reply.accept(CommandMessages.reloadWarning(warning));
                     }
                     LOGGER.info("Catalogue reload accepted for cup '{}'; it plays from the next round",
                             applied.loaded().cup().key().asString());
-                    reply.accept(Messages.reloadPending());
+                    reply.accept(CommandMessages.reloadPending());
                 }
                 case ReloadOutcome.Rejected rejected -> {
                     LOGGER.warn("Catalogue reload refused with {} problem(s); the running catalogue is unchanged",
                             rejected.problems().size());
-                    reply.accept(Messages.reloadRejected(rejected.problems().size()));
+                    reply.accept(CommandMessages.reloadRejected(rejected.problems().size()));
                     for (String problem : rejected.problems()) {
-                        reply.accept(Messages.reloadProblem(problem));
+                        reply.accept(CommandMessages.reloadProblem(problem));
                     }
                 }
             }
         } catch (RuntimeException failure) {
             LOGGER.error("Catalogue reload failed; the running catalogue is unchanged", failure);
-            reply.accept(Messages.reloadFailed());
+            reply.accept(CommandMessages.reloadFailed());
         }
     }
 }

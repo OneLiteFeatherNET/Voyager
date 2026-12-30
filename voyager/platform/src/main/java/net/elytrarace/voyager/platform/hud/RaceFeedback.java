@@ -4,7 +4,8 @@ import org.jetbrains.annotations.Nullable;
 import net.elytrarace.voyager.api.math.Vec3;
 import net.elytrarace.voyager.api.race.MedalTier;
 import net.elytrarace.voyager.platform.convert.Vectors;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.RaceMessages;
+import net.elytrarace.voyager.platform.text.ResultMessages;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
@@ -148,7 +149,7 @@ public abstract class RaceFeedback {
      */
     public static void countdown(Player racer, int digit, Component subtitle) {
         racer.showTitle(Title.title(
-                Messages.countdownDigit(digit),
+                RaceMessages.countdownDigit(digit),
                 subtitle,
                 countdownTimes()));
         racer.playSound(Sound.sound(COUNTDOWN_BEAT, SOURCE, 0.8f, countdownPitch(digit)));
@@ -192,8 +193,8 @@ public abstract class RaceFeedback {
      */
     public static void go(Player racer) {
         racer.showTitle(Title.title(
-                Messages.go(),
-                Messages.goJump(),
+                RaceMessages.go(),
+                RaceMessages.goJump(),
                 goTimes()));
         racer.playSound(Sound.sound(LAUNCH, SOURCE, 0.9f, 2.0f));
     }
@@ -206,7 +207,7 @@ public abstract class RaceFeedback {
      */
     public static void mapResult(Player racer, MedalTier medal, Component subtitle) {
         racer.showTitle(Title.title(
-                Messages.medal(medal),
+                ResultMessages.medal(medal),
                 subtitle,
                 Title.Times.times(TICK.multipliedBy(5), TICK.multipliedBy(60), TICK.multipliedBy(10))));
         racer.playSound(medalSound(medal));

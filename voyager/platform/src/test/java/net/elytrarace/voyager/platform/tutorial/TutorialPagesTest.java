@@ -1,6 +1,6 @@
 package net.elytrarace.voyager.platform.tutorial;
 
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.TutorialMessages;
 import net.kyori.adventure.text.TranslatableComponent;
 
 import org.junit.jupiter.api.Test;
@@ -27,7 +27,7 @@ class TutorialPagesTest {
     @Test
     void theFirstPageIsHowToPlay() {
         assertThat(TutorialPages.FIRST_PAGE).isEqualTo(1);
-        assertThat(((TranslatableComponent) Messages.tutorialPageTitle(TutorialPages.FIRST_PAGE)).key())
+        assertThat(((TranslatableComponent) TutorialMessages.tutorialPageTitle(TutorialPages.FIRST_PAGE)).key())
                 .isEqualTo("voyager.tutorial.page.1.title");
     }
 
@@ -53,7 +53,7 @@ class TutorialPagesTest {
 
     @Test
     void theSixthPageTitleIsTheCupPageKeyAndNamesTheCup() {
-        TranslatableComponent title = (TranslatableComponent) Messages.tutorialCupTitle(
+        TranslatableComponent title = (TranslatableComponent) TutorialMessages.tutorialCupTitle(
                 net.kyori.adventure.text.Component.text("Alpha Cup"));
 
         assertThat(title.key()).isEqualTo("voyager.tutorial.page.6.title");
@@ -63,7 +63,7 @@ class TutorialPagesTest {
     /** The five fixed pages; the sixth is the cup page, which is built for the cup the room waits for. */
     private static java.util.List<String> titleKeys() {
         return java.util.stream.IntStream.rangeClosed(1, TutorialPages.COUNT - 1)
-                .mapToObj(page -> ((TranslatableComponent) Messages.tutorialPageTitle(page)).key())
+                .mapToObj(page -> ((TranslatableComponent) TutorialMessages.tutorialPageTitle(page)).key())
                 .toList();
     }
 }

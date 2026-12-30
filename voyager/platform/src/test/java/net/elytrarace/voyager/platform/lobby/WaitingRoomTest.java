@@ -26,7 +26,8 @@ import net.elytrarace.voyager.platform.handoff.HubHandoff;
 import net.elytrarace.voyager.platform.collision.MinestomCollisionSpace;
 import net.elytrarace.voyager.platform.cup.LivePlayerSampler;
 import net.elytrarace.voyager.platform.lobby.sound.LobbyCountdownSounds;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.LobbyMessages;
+import net.elytrarace.voyager.platform.text.RaceMessages;
 import net.elytrarace.voyager.platform.tick.FlightTickDriver;
 import net.elytrarace.voyager.platform.world.CurrentMapBlocks;
 import net.elytrarace.voyager.platform.world.MapInstances;
@@ -326,7 +327,7 @@ class WaitingRoomTest {
         fixture.tick();
 
         assertThat(chat.collect().stream().map(SystemChatPacket::message).toList())
-                .contains(Messages.joinedMidCup());
+                .contains(RaceMessages.joinedMidCup());
     }
 
     @Test
@@ -541,7 +542,7 @@ class WaitingRoomTest {
         fixture.ticks(JoinBurst.WINDOW_TICKS + 1);
 
         assertThat(chat.collect().stream().map(SystemChatPacket::message).toList())
-                .contains(Messages.playerJoined(secondRacer.getUsername(), 2, MAXIMUM));
+                .contains(LobbyMessages.playerJoined(secondRacer.getUsername(), 2, MAXIMUM));
     }
 
     /** A maximum is soft: a join past it is announced past it, and the racer is not refused. */
@@ -559,7 +560,7 @@ class WaitingRoomTest {
         assertThat(online).contains(third);
         assertThat(chat.collect().stream().map(SystemChatPacket::message).toList())
                 .as("the two joins after the first are one line, counted past the maximum")
-                .contains(Messages.playersJoined(2, 3, 2));
+                .contains(LobbyMessages.playersJoined(2, 3, 2));
     }
 
     /** A join plays the soft join sound to the racers already waiting, so they hear the room fill up. */

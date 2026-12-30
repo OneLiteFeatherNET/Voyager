@@ -31,7 +31,7 @@ dependencies {
     // Same reasoning as voyager-platform's line: Minestom and falco-anvil both put slf4j-api on the
     // runtime classpath and neither exposes it for compilation, so a module that logs needs it
     // compileOnly. A second pin is not a second version — it is the one Minestom already resolves.
-    compileOnly("org.slf4j:slf4j-api:2.0.19")
+    compileOnly("org.slf4j:slf4j-api:2.0.20")
 
     // The composition root is the one module that has to answer "what happens when something logs".
     // Log4j2 as the slf4j 2.x provider, exactly as legacy/server/build.gradle.kts does for the tree being
@@ -342,8 +342,3 @@ tasks.register<JavaExec>("runServer") {
     args(host.get(), port.get())
 }
 
-// The artifact keeps the name it had before the module moved under voyager/: the project name is now the
-// last path segment alone, so the base name is pinned rather than left to derive "server".
-base {
-    archivesName = "voyager-server"
-}
