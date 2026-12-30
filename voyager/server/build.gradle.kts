@@ -342,8 +342,3 @@ tasks.register<JavaExec>("runServer") {
     args(host.get(), port.get())
 }
 
-// The artifact keeps the name it had before the module moved under voyager/: the project name is now the
-// last path segment alone, so the base name is pinned rather than left to derive "server".
-base {
-    archivesName = "voyager-server"
-}
