@@ -90,13 +90,6 @@ dependencies {
     implementation(libs.pica)
 }
 
-// VelocityExitCustomTpsTest proves VelocityExit reads ServerFlag.SERVER_TICKS_PER_SECOND rather
-// than a literal 20. That flag is a `static final int` read once, from a system property, the
-// first time ServerFlag loads in a JVM, so System.setProperty from inside a test method would be
-// too late — something else in the shared test JVM has likely already touched the class by then.
-// The only reliable way to set it is a JVM's own startup arguments, which only a dedicated forked
-// test task can guarantee, so that one test class runs here instead of in the default `test` task
-// — which stays on Minestom's default 20 TPS, matching every other test's exactness assertions.
 // The shipped course the ring cue budget is measured on, copied onto the test classpath so that the test opens no
 // path outside its module. Copied at build time, not committed here, so it cannot drift from the file the server ships.
 tasks.processTestResources {
@@ -105,6 +98,13 @@ tasks.processTestResources {
     }
 }
 
+// VelocityExitCustomTpsTest proves VelocityExit reads ServerFlag.SERVER_TICKS_PER_SECOND rather
+// than a literal 20. That flag is a `static final int` read once, from a system property, the
+// first time ServerFlag loads in a JVM, so System.setProperty from inside a test method would be
+// too late — something else in the shared test JVM has likely already touched the class by then.
+// The only reliable way to set it is a JVM's own startup arguments, which only a dedicated forked
+// test task can guarantee, so that one test class runs here instead of in the default `test` task
+// — which stays on Minestom's default 20 TPS, matching every other test's exactness assertions.
 tasks.test {
     // VelocityExitTest creates a real Player through Minestom's test environment. Without this,
     // ConnectionManager.createPlayer's `assert ServerFlag.INSIDE_TEST || ...isVirtual()` fails —
