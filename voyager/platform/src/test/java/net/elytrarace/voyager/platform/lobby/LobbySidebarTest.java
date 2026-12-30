@@ -4,7 +4,7 @@ import net.kyori.adventure.text.Component;
 import net.elytrarace.voyager.api.race.CupDefinition;
 import net.elytrarace.voyager.api.race.GameMode;
 import net.elytrarace.voyager.platform.catalog.CatalogSnapshot;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.LobbyMessages;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.Player;
 import net.minestom.server.instance.Instance;
@@ -105,7 +105,7 @@ class LobbySidebarTest {
     void theStatusLineReadsWaitingWithoutACountdown() {
         LobbySidebar.Line status = line("status", LobbySidebar.lines(BOARD, WAITING));
 
-        assertThat(status.content()).isEqualTo(Messages.lobbySidebarStatusWaiting());
+        assertThat(status.content()).isEqualTo(LobbyMessages.lobbySidebarStatusWaiting());
     }
 
     @Test
@@ -114,14 +114,14 @@ class LobbySidebarTest {
 
         LobbySidebar.Line status = line("status", LobbySidebar.lines(BOARD, counting));
 
-        assertThat(status.content()).isEqualTo(Messages.lobbySidebarStatusCountdown(Duration.ofSeconds(12)));
+        assertThat(status.content()).isEqualTo(LobbyMessages.lobbySidebarStatusCountdown(Duration.ofSeconds(12)));
     }
 
     @Test
     void theRacersLineCountsOnlineRacersAgainstTheMaximum() {
         LobbySidebar.Line racers = line("racers", LobbySidebar.lines(BOARD, WAITING));
 
-        assertThat(racers.content()).isEqualTo(Messages.lobbySidebarRacers(3, 16));
+        assertThat(racers.content()).isEqualTo(LobbyMessages.lobbySidebarRacers(3, 16));
     }
 
     /** A board of plain names with no authors, for the tests that count lines. */

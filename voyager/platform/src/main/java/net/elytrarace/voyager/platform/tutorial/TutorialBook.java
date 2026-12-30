@@ -3,7 +3,8 @@ package net.elytrarace.voyager.platform.tutorial;
 import net.elytrarace.voyager.api.race.Author;
 import net.elytrarace.voyager.platform.catalog.LoadedCatalog;
 import net.elytrarace.voyager.platform.lobby.LobbyBoard;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.LobbyMessages;
+import net.elytrarace.voyager.platform.text.TutorialMessages;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.translation.GlobalTranslator;
@@ -88,7 +89,7 @@ public final class TutorialBook {
         if (page == TutorialPages.COUNT) {
             return cupPage(locale);
         }
-        return build(page, locale, Messages.tutorialPageTitle(page), Messages.tutorialPageBody(page));
+        return build(page, locale, TutorialMessages.tutorialPageTitle(page), TutorialMessages.tutorialPageBody(page));
     }
 
     /**
@@ -101,14 +102,14 @@ public final class TutorialBook {
         List<Component> lines = new ArrayList<>();
         for (int index = 0; index < board.maps().size(); index++) {
             LobbyBoard.BoardMap map = board.maps().get(index);
-            lines.add(Messages.lobbyBoardMap(index + 1, map.name(), map.authors().isEmpty() ? null : map.authors()));
+            lines.add(LobbyMessages.lobbyBoardMap(index + 1, map.name(), map.authors().isEmpty() ? null : map.authors()));
         }
         if (!current.cup().authors().isEmpty()) {
-            lines.add(Messages.tutorialCupAuthors(current.cup().authors().stream().map(Author::name)
+            lines.add(TutorialMessages.tutorialCupAuthors(current.cup().authors().stream().map(Author::name)
                     .collect(Collectors.joining(", "))));
         }
-        return build(TutorialPages.COUNT, locale, Messages.tutorialCupTitle(board.title()),
-                Messages.tutorialCupBody(lines));
+        return build(TutorialPages.COUNT, locale, TutorialMessages.tutorialCupTitle(board.title()),
+                TutorialMessages.tutorialCupBody(lines));
     }
 
     private static DialogTemplate build(int page, Locale locale, Component title, Component body) {
@@ -121,12 +122,12 @@ public final class TutorialBook {
                         .messageBody(messageBody -> messageBody.contents(GlobalTranslator.render(body, locale))))
                 .columns(2);
         if (TutorialPages.hasBack(page)) {
-            dialog.action(button(Messages.tutorialBack(), locale, TutorialPages.keyOf(page - 1)));
+            dialog.action(button(TutorialMessages.tutorialBack(), locale, TutorialPages.keyOf(page - 1)));
         }
         if (TutorialPages.hasNext(page)) {
-            dialog.action(button(Messages.tutorialNext(), locale, TutorialPages.keyOf(page + 1)));
+            dialog.action(button(TutorialMessages.tutorialNext(), locale, TutorialPages.keyOf(page + 1)));
         }
-        return dialog.exitAction(button(Messages.tutorialClose(), locale, TutorialPages.CLOSE_KEY)).build();
+        return dialog.exitAction(button(TutorialMessages.tutorialClose(), locale, TutorialPages.CLOSE_KEY)).build();
     }
 
     private static Consumer<ActionButton> button(Component label, Locale locale, Key target) {

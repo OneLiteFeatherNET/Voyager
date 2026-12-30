@@ -16,7 +16,7 @@ import net.elytrarace.voyager.api.mapsetup.exception.DraftWriteFailedException;
 import net.elytrarace.voyager.api.mapsetup.exception.InvalidMapIdException;
 import net.elytrarace.voyager.platform.convert.Vectors;
 import net.elytrarace.voyager.platform.permission.PlayerSubjects;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.CommandMessages;
 import net.elytrarace.voyager.platform.text.SetupMessages;
 import net.elytrarace.voyager.platform.world.MapInstances;
 import net.elytrarace.voyager.platform.world.WorldFolders;
@@ -99,7 +99,7 @@ public final class SetupCommands extends Command {
         if (policy.allows(PlayerSubjects.subjectOf(sender), node)) {
             subcommand.run();
         } else {
-            sender.sendMessage(Messages.commandDenied());
+            sender.sendMessage(CommandMessages.commandDenied());
         }
     }
 

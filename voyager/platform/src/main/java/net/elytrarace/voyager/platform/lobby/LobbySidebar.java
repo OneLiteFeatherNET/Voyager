@@ -1,6 +1,6 @@
 package net.elytrarace.voyager.platform.lobby;
 
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.LobbyMessages;
 import net.kyori.adventure.text.Component;
 import net.minestom.server.entity.Player;
 import net.minestom.server.instance.Instance;
@@ -70,7 +70,7 @@ public final class LobbySidebar {
         }
         if (current != null && current.board().equals(board)) {
             // Only the racers line and the status line change, so the sidebar is updated in place.
-            current.sidebar().updateLineContent("racers", Messages.lobbySidebarRacers(status.online(), status.maximum()));
+            current.sidebar().updateLineContent("racers", LobbyMessages.lobbySidebarRacers(status.online(), status.maximum()));
             current.sidebar().updateLineContent("status", statusLine(status));
             sidebars.put(id, new Shown(current.sidebar(), board, status));
             return true;
@@ -122,7 +122,7 @@ public final class LobbySidebar {
      */
     static List<Line> lines(LobbyBoard board, LobbyStatus status) {
         List<Line> lines = new ArrayList<>();
-        lines.add(new Line("racers", Messages.lobbySidebarRacers(status.online(), status.maximum())));
+        lines.add(new Line("racers", LobbyMessages.lobbySidebarRacers(status.online(), status.maximum())));
         lines.add(new Line("blank-top", Component.empty()));
         List<Component> maps = board.lines();
         for (int index = 0; index < maps.size(); index++) {
@@ -135,8 +135,8 @@ public final class LobbySidebar {
 
     private static Component statusLine(LobbyStatus status) {
         return status.countdown() == null
-                ? Messages.lobbySidebarStatusWaiting()
-                : Messages.lobbySidebarStatusCountdown(status.countdown());
+                ? LobbyMessages.lobbySidebarStatusWaiting()
+                : LobbyMessages.lobbySidebarStatusCountdown(status.countdown());
     }
 
     private static Sidebar build(LobbyBoard board, LobbyStatus status) {

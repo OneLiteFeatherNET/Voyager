@@ -39,7 +39,7 @@ import net.elytrarace.voyager.platform.rotation.RotationPlan;
 import net.elytrarace.voyager.race.rotation.CupRotationStore;
 import net.elytrarace.voyager.server.config.CupRotationSettings;
 import net.elytrarace.voyager.platform.lobby.items.LobbyItems;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.LobbyMessages;
 import net.elytrarace.voyager.platform.tutorial.TutorialBook;
 import net.elytrarace.voyager.server.command.LeaveCommand;
 import net.elytrarace.voyager.platform.cup.TickPipeline;
@@ -555,7 +555,7 @@ public final class VoyagerServer {
             switch (kind) {
                 case LEAVE -> {
                     if (!waitingRoom.leaveToHub(event.getPlayer())) {
-                        event.getPlayer().sendMessage(Messages.leaveRefused());
+                        event.getPlayer().sendMessage(LobbyMessages.leaveRefused());
                     }
                 }
                 case TUTORIAL -> tutorial.open(event.getPlayer());

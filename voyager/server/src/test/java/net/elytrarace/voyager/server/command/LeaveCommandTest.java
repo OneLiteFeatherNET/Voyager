@@ -24,7 +24,7 @@ import net.elytrarace.voyager.platform.lobby.LobbySidebar;
 import net.elytrarace.voyager.platform.lobby.WaitingRoom;
 import net.elytrarace.voyager.platform.rotation.CupRotationDriver;
 import net.elytrarace.voyager.platform.stats.NoOpRaceRecorder;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.LobbyMessages;
 import net.elytrarace.voyager.platform.tick.FlightTickDriver;
 import net.elytrarace.voyager.platform.world.CurrentMapBlocks;
 import net.elytrarace.voyager.platform.world.MapInstances;
@@ -111,7 +111,7 @@ class LeaveCommandTest {
                 .isEmpty();
         assertThat(racer.messages())
                 .as("the racer is told the leave was refused")
-                .contains(Messages.leaveRefused());
+                .contains(LobbyMessages.leaveRefused());
     }
 
     /** A connected racer and the chat the server sends to them. */

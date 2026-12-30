@@ -3,7 +3,7 @@ package net.elytrarace.voyager.setup.adapter;
 import net.elytrarace.voyager.api.permission.PermissionNode;
 import net.elytrarace.voyager.api.permission.PermissionPolicy;
 import net.elytrarace.voyager.platform.permission.PlayerSubjects;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.CommandMessages;
 import net.elytrarace.voyager.api.math.Vec3;
 import net.elytrarace.voyager.api.mapsetup.exception.DraftChangedException;
 import net.elytrarace.voyager.api.mapsetup.exception.DraftWriteFailedException;
@@ -142,7 +142,7 @@ public final class WandListener {
         if (policy.allows(PlayerSubjects.of(builder), PermissionNode.VOYAGER_SETUP_USE)) {
             return true;
         }
-        builder.sendMessage(Messages.commandDenied());
+        builder.sendMessage(CommandMessages.commandDenied());
         return false;
     }
 

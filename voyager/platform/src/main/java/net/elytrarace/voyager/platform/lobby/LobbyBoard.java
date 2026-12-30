@@ -5,7 +5,7 @@ import net.elytrarace.voyager.api.race.CupDefinition;
 import net.elytrarace.voyager.api.race.MapDefinition;
 import net.elytrarace.voyager.platform.catalog.CatalogSnapshot;
 import net.elytrarace.voyager.platform.text.DisplayName;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.LobbyMessages;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -78,7 +78,7 @@ public record LobbyBoard(Component cupName, List<BoardMap> maps) {
 
     /** The title the sidebar shows: the cup's coloured name. */
     public Component title() {
-        return Messages.lobbyBoardTitle(cupName);
+        return LobbyMessages.lobbyBoardTitle(cupName);
     }
 
     /**
@@ -92,11 +92,11 @@ public record LobbyBoard(Component cupName, List<BoardMap> maps) {
         int shown = maps.size() > MAX_MAP_LINES ? MAX_MAP_LINES - 1 : maps.size();
         for (int index = 0; index < shown; index++) {
             BoardMap map = maps.get(index);
-            lines.add(Messages.lobbyBoardMap(index + 1, map.name(), authorsThatFit(index + 1, map)));
+            lines.add(LobbyMessages.lobbyBoardMap(index + 1, map.name(), authorsThatFit(index + 1, map)));
         }
         int more = maps.size() - shown;
         if (more > 0) {
-            lines.add(Messages.lobbyBoardMore(more));
+            lines.add(LobbyMessages.lobbyBoardMore(more));
         }
         return List.copyOf(lines);
     }
@@ -108,7 +108,7 @@ public record LobbyBoard(Component cupName, List<BoardMap> maps) {
      * @return the names, top to bottom
      */
     public List<Component> hologramLines() {
-        return maps.stream().limit(MAX_MAP_LINES).map(map -> Messages.lobbyHologramName(map.name())).toList();
+        return maps.stream().limit(MAX_MAP_LINES).map(map -> LobbyMessages.lobbyHologramName(map.name())).toList();
     }
 
     /** The authors of a map as one line: the first name, and " +n" for the rest. Empty when the map has no authors. */
