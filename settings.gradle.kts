@@ -7,31 +7,16 @@ plugins {
 dependencyResolutionManagement {
     versionCatalogs {
         create("libs") {
-            version("paper", "1.21.5-R0.1-SNAPSHOT")
-            version("minestom", "2026.05.11-1.21.11")
             version("hibernate", "7.3.11.Final")
             version("flyway", "12.10.0")
-            version("mariadb-client", "3.5.10")
             version("jetbrains-annotations", "26.1.0")
-            version("fawe-bom", "1.56")
-            version("commons-geometry-euclidean", "1.0")
             version("archunit", "1.5.1")
-            version("run-paper", "3.0.2")
             version("shadow", "9.4.3")
             version("plugin-yml", "0.6.0")
-
-            library("minecraft.paper","io.papermc.paper", "paper-api").versionRef("paper")
-            library("minecraft.minestom", "net.minestom", "minestom").versionRef("minestom")
-            library("minecraft.minestom.testing", "net.minestom", "testing").versionRef("minestom")
-            library("minecraft.cloud.paper", "org.incendo", "cloud-paper").version("2.0.1")
 
             // OneLiteFeather Libraries (via aonyx-bom)
             version("aonyx-bom", "0.8.10")
             library("aonyx.bom", "net.onelitefeather", "aonyx-bom").versionRef("aonyx-bom")
-            // The tree being replaced stays on the aonyx-bom it was built against. Its Minestom is 2026.05.11-1.21.11,
-            // and the current aonyx-bom imports a mycelium-bom that would move it to 26.2. Never upgrade it here.
-            version("aonyx-bom-legacy", "0.7.1")
-            library("aonyx.bom.legacy", "net.onelitefeather", "aonyx-bom").versionRef("aonyx-bom-legacy")
             // net.minestom:testing, for the rebuild. No OneLiteFeather BOM manages it, so it is pinned to the Minestom version
             // the aonyx-bom resolves (check with dependencyInsight on :voyager:platform runtimeClasspath). Move it with the BOM.
             version("minestom-testing", "2026.12.05a-26.2")
@@ -41,12 +26,9 @@ dependencyResolutionManagement {
             // repo.onelitefeather.dev/releases without credentials. Pinned here because aonyx-bom cannot be read anonymously.
             version("pica", "0.1.6")
             library("pica", "net.onelitefeather", "pica").versionRef("pica")
-            library("aves", "net.theevilreaper", "aves").withoutVersion()
             library("xerus", "net.theevilreaper", "xerus").withoutVersion()
             library("hibernate.core", "org.hibernate.orm", "hibernate-core").versionRef("hibernate")
-            library("hibernate.hikaricp", "org.hibernate.orm", "hibernate-hikaricp").versionRef("hibernate")
             library("flyway.core", "org.flywaydb", "flyway-core").versionRef("flyway")
-            library("flyway.mysql", "org.flywaydb", "flyway-mysql").versionRef("flyway")
 
             // PostgreSQL statistics store (openspec change player-stats, design D1, ADR-0037). Each version was on Maven Central
             // for at least two weeks on 2026-10-12, the date the versions were checked; newer releases inside that window are not used.
@@ -62,12 +44,7 @@ dependencyResolutionManagement {
             version("testcontainers", "2.0.5")
             library("testcontainers.postgresql", "org.testcontainers", "testcontainers-postgresql").versionRef("testcontainers")
             library("testcontainers.junit.jupiter", "org.testcontainers", "testcontainers-junit-jupiter").versionRef("testcontainers")
-            library("mariadb", "org.mariadb.jdbc", "mariadb-java-client").versionRef("mariadb-client")
             library("jetbrains.annotations", "org.jetbrains", "annotations").versionRef("jetbrains-annotations")
-            library("fawe.bom", "com.intellectualsites.bom","bom-newest").versionRef("fawe-bom")
-            library("fawe.core", "com.fastasyncworldedit", "FastAsyncWorldEdit-Core").withoutVersion()
-            library("fawe.bukkit", "com.fastasyncworldedit", "FastAsyncWorldEdit-Bukkit").withoutVersion()
-            library("geometry", "org.apache.commons", "commons-geometry-euclidean").versionRef("commons-geometry-euclidean")
             library("archunit.junit5", "com.tngtech.archunit", "archunit-junit5").versionRef("archunit")
 
             // JSON Schema 2020-12 validator, test scope only (voyager-platform): it checks the committed map and
@@ -139,24 +116,13 @@ dependencyResolutionManagement {
             library("minestom.extensions", "net.onelitefeather", "minestom-extensions").withoutVersion()
             library("minestom.extensions.processor", "net.onelitefeather", "minestom-extensions-processor").withoutVersion()
 
-            bundle("hibernate", listOf("hibernate.core", "hibernate.hikaricp"))
-            bundle("flyway", listOf("flyway.core", "flyway.mysql"))
-            bundle("fawe", listOf("fawe.core", "fawe.bukkit"))
 
-            plugin("run-paper", "xyz.jpenilla.run-paper").versionRef("run-paper")
             plugin("shadow", "com.gradleup.shadow").versionRef("shadow")
             plugin("plugin-yml", "net.minecrell.plugin-yml.paper").versionRef("plugin-yml")
         }
     }
 }
 
-include("legacy:shared:conversation-api")
-include("legacy:shared:database")
-include("legacy:shared:common")
-include("legacy:shared:spline")
-include("legacy:plugins:game")
-include("legacy:plugins:setup")
-include("legacy:server")
 
 // Greenfield rebuild — see docs/superpowers/specs/2026-09-09-voyager-greenfield-design.md
 include("voyager:api")

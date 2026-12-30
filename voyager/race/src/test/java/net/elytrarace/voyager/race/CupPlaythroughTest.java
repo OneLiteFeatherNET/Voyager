@@ -33,7 +33,6 @@ import net.elytrarace.voyager.race.scoring.MapScorer;
 import net.elytrarace.voyager.race.scoring.Placement;
 import net.elytrarace.voyager.race.scoring.PlacementBonus;
 
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -249,21 +248,34 @@ class CupPlaythroughTest {
     // What the playthrough recorded
     // ------------------------------------------------------------------------------------------
 
-    private static final List<Integer> MAP_INDICES_THAT_REACHED_GAME = new ArrayList<>();
-    private static final List<Result> RESULTS = new ArrayList<>();
+    /**
+     * Everything the cup playthrough recorded, as one immutable value. {@link #play()} builds it from
+     * the immutable fixtures above, once, and the tests only read it.
+     */
+    private record Playthrough(List<Integer> mapIndicesThatReachedGame, List<Result> results,
+            Map<String, CupScore> cupScores, RaceState finalState, int ticksSimulated,
+            boolean everyRacerFinishedWasSignalled) {
 
-    private static Map<String, CupScore> cupScores;
-    private static RaceState finalState;
-    private static int ticksSimulated;
-    private static boolean everyRacerFinishedWasSignalled;
+        Playthrough {
+            mapIndicesThatReachedGame = List.copyOf(mapIndicesThatReachedGame);
+            results = List.copyOf(results);
+            cupScores = Map.copyOf(cupScores);
+        }
+    }
 
     // ------------------------------------------------------------------------------------------
     // The playthrough
     // ------------------------------------------------------------------------------------------
 
-    @BeforeAll
-    static void playTheWholeCup() {
+    private static final Playthrough PLAYTHROUGH = play();
+
+    /** Plays the whole cup with no state outside its own locals and returns what it recorded. */
+    private static Playthrough play() {
         CupDefinition cup = CUP_CATALOG.byName(CUP_NAME).orElseThrow();
+
+        List<Integer> mapIndicesThatReachedGame = new ArrayList<>();
+        List<Result> results = new ArrayList<>();
+        boolean everyRacerFinishedWasSignalled = false;
 
         RaceState state = RaceState.initial();
         MapDefinition activeMap = null;
@@ -288,7 +300,7 @@ class CupPlaythroughTest {
             if (next.phase() == RacePhase.GAME && state.phase() != RacePhase.GAME) {
                 activeMapIndex = next.mapIndex();
                 activeMap = MAP_CATALOG.byName(cup.mapNames().get(activeMapIndex)).orElseThrow();
-                MAP_INDICES_THAT_REACHED_GAME.add(activeMapIndex);
+                mapIndicesThatReachedGame.add(activeMapIndex);
                 clock = RaceClock.startingAt(TICK);
                 runs = freshRuns();
             }
@@ -299,16 +311,15 @@ class CupPlaythroughTest {
                 flyOneTick(activeMap, activeMapIndex, clock, runs);
             }
             if (state.phase() == RacePhase.GAME && next.phase() != RacePhase.GAME) {
-                scoreTheMap(activeMapIndex, activeMap, cup.mode(), runs);
+                scoreTheMap(results, activeMapIndex, activeMap, cup.mode(), runs);
                 activeMap = null;
             }
 
             state = next;
         }
 
-        finalState = state;
-        ticksSimulated = tick;
-        cupScores = accumulateCupScores();
+        return new Playthrough(mapIndicesThatReachedGame, results, accumulateCupScores(results), state, tick,
+                everyRacerFinishedWasSignalled);
     }
 
     private static Map<String, Racing> freshRuns() {
@@ -337,7 +348,8 @@ class CupPlaythroughTest {
         }
     }
 
-    private static void scoreTheMap(int mapIndex, MapDefinition map, GameMode mode, Map<String, Racing> runs) {
+    private static void scoreTheMap(List<Result> results, int mapIndex, MapDefinition map, GameMode mode,
+            Map<String, Racing> runs) {
         // Each score goes in tagged with the racer it belongs to and comes back the same way, so
         // nothing here is index-aligned by hand with RACERS.
         List<Placement<String>> beforePlacement = new ArrayList<>(RACERS.size());
@@ -352,16 +364,16 @@ class CupPlaythroughTest {
         for (Placement<String> awarded : PlacementBonus.award(beforePlacement, mode)) {
             Racing racing = runs.get(awarded.key());
             RaceRun run = racing.run();
-            RESULTS.add(new Result(mapIndex, map.key().asString(), awarded.key(), run.progress(),
+            results.add(new Result(mapIndex, map.key().asString(), awarded.key(), run.progress(),
                     run.passedOnGameTick(), run.finishedAt().map(RaceClock::gameTick).orElse(NOT_FINISHED),
                     awarded.score(), racing.velocity(), racing.effectsApplied()));
         }
     }
 
-    private static Map<String, CupScore> accumulateCupScores() {
+    private static Map<String, CupScore> accumulateCupScores(List<Result> results) {
         Map<String, CupScore> byRacer = new LinkedHashMap<>();
         for (Racer racer : RACERS) {
-            List<MapScore> perMap = RESULTS.stream()
+            List<MapScore> perMap = results.stream()
                     .filter(result -> result.racer().equals(racer.name()))
                     .map(Result::score)
                     .toList();
@@ -370,8 +382,8 @@ class CupPlaythroughTest {
         return byRacer;
     }
 
-    private static Result resultFor(int mapIndex, String racer) {
-        return RESULTS.stream()
+    private static Result resultFor(List<Result> results, int mapIndex, String racer) {
+        return results.stream()
                 .filter(result -> result.mapIndex() == mapIndex && result.racer().equals(racer))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no result for %s on map %d".formatted(racer, mapIndex)));
@@ -396,17 +408,17 @@ class CupPlaythroughTest {
      */
     @Test
     void everyMapInTheCupIsActuallyPlayed() {
-        assertThat(MAP_INDICES_THAT_REACHED_GAME)
+        assertThat(PLAYTHROUGH.mapIndicesThatReachedGame())
                 .as("map indices that reached the GAME phase")
                 .containsExactly(0, 1);
 
-        assertThat(RESULTS).extracting(Result::mapName)
+        assertThat(PLAYTHROUGH.results()).extracting(Result::mapName)
                 .containsExactly("elytrarace:ember-ascent", "elytrarace:ember-ascent", "elytrarace:ember-ascent",
                         "elytrarace:glacier-chicane", "elytrarace:glacier-chicane", "elytrarace:glacier-chicane");
 
         // Not just loaded: raced. Map two's rings were passed, on map two's own ring count of four.
-        assertThat(resultFor(1, "Rook").progress().passedCount()).isEqualTo(4);
-        assertThat(resultFor(1, "Pike").progress().passedCount()).isEqualTo(4);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Rook").progress().passedCount()).isEqualTo(4);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Pike").progress().passedCount()).isEqualTo(4);
     }
 
     @Test
@@ -416,29 +428,29 @@ class CupPlaythroughTest {
         assertThat(TICK.multipliedBy(GAME_TICKS)).isEqualTo(TIMINGS.race());
         assertThat(TICK.multipliedBy(END_TICKS)).isEqualTo(TIMINGS.endBetweenMaps());
         assertThat(TICK.multipliedBy(END_TICKS)).isEqualTo(TIMINGS.endAfterLastMap());
-        assertThat(ticksSimulated).isEqualTo(EXPECTED_TICKS);
+        assertThat(PLAYTHROUGH.ticksSimulated()).isEqualTo(EXPECTED_TICKS);
         assertThat(EXPECTED_TICKS).isEqualTo(2 * (LOBBY_TICKS + GAME_TICKS + END_TICKS));
 
-        assertThat(finalState.cupFinished()).isTrue();
-        assertThat(finalState.phase()).isEqualTo(RacePhase.END);
-        assertThat(finalState.mapIndex()).isEqualTo(1);
+        assertThat(PLAYTHROUGH.finalState().cupFinished()).isTrue();
+        assertThat(PLAYTHROUGH.finalState().phase()).isEqualTo(RacePhase.END);
+        assertThat(PLAYTHROUGH.finalState().mapIndex()).isEqualTo(1);
 
         // Nobody ever completed a map together with everyone else, so every GAME phase ended on its
         // time limit rather than early.
-        assertThat(everyRacerFinishedWasSignalled).isFalse();
+        assertThat(PLAYTHROUGH.everyRacerFinishedWasSignalled()).isFalse();
     }
 
     @Test
     void aRacerWhoFliesEveryRingFinishesAndOneWhoStopsHalfwayDoesNotButKeepsRingPoints() {
         // Rook flies both courses whole.
-        assertThat(resultFor(0, "Rook").progress().passedCount()).isEqualTo(5);
-        assertThat(resultFor(0, "Rook").score().medal()).isEqualTo(MedalTier.DIAMOND);
-        assertThat(resultFor(1, "Rook").progress().passedCount()).isEqualTo(4);
-        assertThat(resultFor(1, "Rook").score().medal()).isEqualTo(MedalTier.DIAMOND);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Rook").progress().passedCount()).isEqualTo(5);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Rook").score().medal()).isEqualTo(MedalTier.DIAMOND);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Rook").progress().passedCount()).isEqualTo(4);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Rook").score().medal()).isEqualTo(MedalTier.DIAMOND);
 
         // Pike closes his elytra after two of map one's five rings: DNF, no medal points, and the
         // eighteen points for the two rings he did pass are still his.
-        Result pikeOnMapOne = resultFor(0, "Pike");
+        Result pikeOnMapOne = resultFor(PLAYTHROUGH.results(), 0, "Pike");
         assertThat(pikeOnMapOne.progress().passedCount()).isEqualTo(2);
         assertThat(pikeOnMapOne.finishedOnGameTick()).isEqualTo(NOT_FINISHED);
         assertThat(pikeOnMapOne.score().medal()).isEqualTo(MedalTier.DNF);
@@ -447,7 +459,7 @@ class CupPlaythroughTest {
 
         // Wren does the same on map two after one of four rings — a different ring count on a
         // different map, so neither number could be hardcoded.
-        Result wrenOnMapTwo = resultFor(1, "Wren");
+        Result wrenOnMapTwo = resultFor(PLAYTHROUGH.results(), 1, "Wren");
         assertThat(wrenOnMapTwo.progress().passedCount()).isEqualTo(1);
         assertThat(wrenOnMapTwo.finishedOnGameTick()).isEqualTo(NOT_FINISHED);
         assertThat(wrenOnMapTwo.score().medal()).isEqualTo(MedalTier.DNF);
@@ -466,12 +478,12 @@ class CupPlaythroughTest {
         Ring emberRingTwo = EMBER_ASCENT.rings().get(2);
         assertThat(RingPass.crosses(PIKE.positionOn(EMBER_ASCENT, 0, 45), PIKE.positionOn(EMBER_ASCENT, 0, 46),
                 emberRingTwo)).isTrue();
-        assertThat(resultFor(0, "Pike").progress().passedCount()).isEqualTo(2);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Pike").progress().passedCount()).isEqualTo(2);
 
         Ring glacierRingOne = GLACIER_CHICANE.rings().get(1);
         assertThat(RingPass.crosses(WREN.positionOn(GLACIER_CHICANE, 1, 48), WREN.positionOn(GLACIER_CHICANE, 1, 49),
                 glacierRingOne)).isTrue();
-        assertThat(resultFor(1, "Wren").progress().passedCount()).isEqualTo(1);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Wren").progress().passedCount()).isEqualTo(1);
     }
 
     /**
@@ -505,13 +517,13 @@ class CupPlaythroughTest {
      */
     @Test
     void everyRingIsPassedOnTheTickTheLaneGeometrySays() {
-        assertThat(resultFor(0, "Rook").passedOnGameTick()).containsExactly(12, 24, 35, 47, 58);
-        assertThat(resultFor(0, "Wren").passedOnGameTick()).containsExactly(16, 31, 46, 61, 73);
-        assertThat(resultFor(0, "Pike").passedOnGameTick()).containsExactly(16, 31);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Rook").passedOnGameTick()).containsExactly(12, 24, 35, 47, 58);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Wren").passedOnGameTick()).containsExactly(16, 31, 46, 61, 73);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Pike").passedOnGameTick()).containsExactly(16, 31);
 
-        assertThat(resultFor(1, "Rook").passedOnGameTick()).containsExactly(11, 24, 38, 50);
-        assertThat(resultFor(1, "Wren").passedOnGameTick()).containsExactly(20);
-        assertThat(resultFor(1, "Pike").passedOnGameTick()).containsExactly(22, 51, 80, 105);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Rook").passedOnGameTick()).containsExactly(11, 24, 38, 50);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Wren").passedOnGameTick()).containsExactly(20);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Pike").passedOnGameTick()).containsExactly(22, 51, 80, 105);
     }
 
     /**
@@ -527,24 +539,24 @@ class CupPlaythroughTest {
         //                            tick = ceil(152.450 / 2.65) = ceil(57.528) = 58 -> 2.900 s
         //   Wren's lane (-2.0, 63.0): crossing z = 152.0 + (-0.36 * 0.5 + 0.48 * 0.5) / 0.8 = 152.075
         //                            tick = ceil(152.075 / 2.10) = ceil(72.417) = 73 -> 3.650 s
-        assertThat(resultFor(0, "Rook").finishedOnGameTick()).isEqualTo(58);
-        assertThat(resultFor(0, "Rook").score().completionTime()).contains(Duration.ofMillis(2_900));
-        assertThat(resultFor(0, "Wren").finishedOnGameTick()).isEqualTo(73);
-        assertThat(resultFor(0, "Wren").score().completionTime()).contains(Duration.ofMillis(3_650));
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Rook").finishedOnGameTick()).isEqualTo(58);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Rook").score().completionTime()).contains(Duration.ofMillis(2_900));
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Wren").finishedOnGameTick()).isEqualTo(73);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Wren").score().completionTime()).contains(Duration.ofMillis(3_650));
 
         // Map two, ring 3, centre (0.5, 65.5, 223.0), normal (0.36, -0.48, 0.8), spawn z 3.0:
         //   Rook: crossing z = 223.0 + (0.36 * -1.0 + -0.48 * 0.5) / 0.8 = 222.250
         //         tick = ceil((222.250 - 3.0) / 4.40) = ceil(49.830) = 50 -> 2.500 s
         //   Pike's lane (0.75, 66.5): crossing z = 223.0 + (0.36 * -0.25 + -0.48 * -1.0) / 0.8 = 223.4875
         //         tick = ceil((223.4875 - 3.0) / 2.11) = ceil(104.497) = 105 -> 5.250 s
-        assertThat(resultFor(1, "Rook").finishedOnGameTick()).isEqualTo(50);
-        assertThat(resultFor(1, "Rook").score().completionTime()).contains(Duration.ofMillis(2_500));
-        assertThat(resultFor(1, "Pike").finishedOnGameTick()).isEqualTo(105);
-        assertThat(resultFor(1, "Pike").score().completionTime()).contains(Duration.ofMillis(5_250));
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Rook").finishedOnGameTick()).isEqualTo(50);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Rook").score().completionTime()).contains(Duration.ofMillis(2_500));
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Pike").finishedOnGameTick()).isEqualTo(105);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Pike").score().completionTime()).contains(Duration.ofMillis(5_250));
 
         Duration phaseEnd = TICK.multipliedBy(GAME_TICKS);
         assertThat(phaseEnd).isEqualTo(Duration.ofSeconds(8));
-        assertThat(RESULTS).filteredOn(result -> result.score().medal() != MedalTier.DNF)
+        assertThat(PLAYTHROUGH.results()).filteredOn(result -> result.score().medal() != MedalTier.DNF)
                 .extracting(result -> result.score().completionTime().orElseThrow())
                 .doesNotContain(phaseEnd)
                 .containsExactly(Duration.ofMillis(2_900), Duration.ofMillis(3_650),
@@ -557,16 +569,16 @@ class CupPlaythroughTest {
         // Map one, reference 3.000 s: DIAMOND <= 3.000, GOLD <= 3.300, SILVER <= 3.750, BRONZE <= 4.500.
         //   Rook 2.900 s -> DIAMOND.  Wren 3.650 s -> SILVER (past gold at 3.300, inside silver at 3.750).
         assertThat(EMBER_ASCENT.referenceTime()).isEqualTo(Duration.ofSeconds(3));
-        assertThat(resultFor(0, "Rook").score().medal()).isEqualTo(MedalTier.DIAMOND);
-        assertThat(resultFor(0, "Wren").score().medal()).isEqualTo(MedalTier.SILVER);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Rook").score().medal()).isEqualTo(MedalTier.DIAMOND);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Wren").score().medal()).isEqualTo(MedalTier.SILVER);
 
         // Map two, reference 5.000 s: DIAMOND <= 5.000, GOLD <= 5.500, SILVER <= 6.250.
         //   Rook 2.500 s -> DIAMOND.  Pike 5.250 s -> GOLD. Against map one's 3 s reference Pike's
         //   5.250 s would have been a FINISH, so this pins the per-map reference and not just the
         //   bracket table.
         assertThat(GLACIER_CHICANE.referenceTime()).isEqualTo(Duration.ofSeconds(5));
-        assertThat(resultFor(1, "Rook").score().medal()).isEqualTo(MedalTier.DIAMOND);
-        assertThat(resultFor(1, "Pike").score().medal()).isEqualTo(MedalTier.GOLD);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Rook").score().medal()).isEqualTo(MedalTier.DIAMOND);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Pike").score().medal()).isEqualTo(MedalTier.GOLD);
     }
 
     /**
@@ -578,14 +590,14 @@ class CupPlaythroughTest {
     @Test
     void placementIsAwardedPerMapFromThatMapsOwnTotals() {
         // Map one totals before placement: Rook 113 + 60 = 173, Wren 113 + 30 = 143, Pike 18 + 0 = 18.
-        assertThat(resultFor(0, "Rook").score().placementBonus()).isEqualTo(10);
-        assertThat(resultFor(0, "Wren").score().placementBonus()).isEqualTo(6);
-        assertThat(resultFor(0, "Pike").score().placementBonus()).isEqualTo(3);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Rook").score().placementBonus()).isEqualTo(10);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Wren").score().placementBonus()).isEqualTo(6);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Pike").score().placementBonus()).isEqualTo(3);
 
         // Map two totals before placement: Rook 114 + 60 = 174, Pike 114 + 45 = 159, Wren 17 + 0 = 17.
-        assertThat(resultFor(1, "Rook").score().placementBonus()).isEqualTo(10);
-        assertThat(resultFor(1, "Pike").score().placementBonus()).isEqualTo(6);
-        assertThat(resultFor(1, "Wren").score().placementBonus()).isEqualTo(3);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Rook").score().placementBonus()).isEqualTo(10);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Pike").score().placementBonus()).isEqualTo(6);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Wren").score().placementBonus()).isEqualTo(3);
     }
 
     /**
@@ -618,21 +630,21 @@ class CupPlaythroughTest {
      */
     @Test
     void cupTotalsAreOrderedAsThePlayWarrants() {
-        assertThat(resultFor(0, "Rook").score().total()).isEqualTo(183);
-        assertThat(resultFor(0, "Wren").score().total()).isEqualTo(149);
-        assertThat(resultFor(0, "Pike").score().total()).isEqualTo(21);
-        assertThat(resultFor(1, "Rook").score().total()).isEqualTo(184);
-        assertThat(resultFor(1, "Pike").score().total()).isEqualTo(165);
-        assertThat(resultFor(1, "Wren").score().total()).isEqualTo(20);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Rook").score().total()).isEqualTo(183);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Wren").score().total()).isEqualTo(149);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Pike").score().total()).isEqualTo(21);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Rook").score().total()).isEqualTo(184);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Pike").score().total()).isEqualTo(165);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Wren").score().total()).isEqualTo(20);
 
-        assertThat(cupScores.get("Rook").totalPoints()).isEqualTo(367);
-        assertThat(cupScores.get("Pike").totalPoints()).isEqualTo(186);
-        assertThat(cupScores.get("Wren").totalPoints()).isEqualTo(169);
+        assertThat(PLAYTHROUGH.cupScores().get("Rook").totalPoints()).isEqualTo(367);
+        assertThat(PLAYTHROUGH.cupScores().get("Pike").totalPoints()).isEqualTo(186);
+        assertThat(PLAYTHROUGH.cupScores().get("Wren").totalPoints()).isEqualTo(169);
 
-        assertThat(cupScores.get("Rook").totalPoints())
-                .isGreaterThan(cupScores.get("Pike").totalPoints());
-        assertThat(cupScores.get("Pike").totalPoints())
-                .isGreaterThan(cupScores.get("Wren").totalPoints());
+        assertThat(PLAYTHROUGH.cupScores().get("Rook").totalPoints())
+                .isGreaterThan(PLAYTHROUGH.cupScores().get("Pike").totalPoints());
+        assertThat(PLAYTHROUGH.cupScores().get("Pike").totalPoints())
+                .isGreaterThan(PLAYTHROUGH.cupScores().get("Wren").totalPoints());
     }
 
     /**
@@ -642,21 +654,21 @@ class CupPlaythroughTest {
      */
     @Test
     void theCupBestTimeCountsOnlyFinishedMaps() {
-        assertThat(cupScores.get("Rook").mapsFinished()).isEqualTo(2);
-        assertThat(cupScores.get("Rook").bestTime()).contains(Duration.ofMillis(2_500));
+        assertThat(PLAYTHROUGH.cupScores().get("Rook").mapsFinished()).isEqualTo(2);
+        assertThat(PLAYTHROUGH.cupScores().get("Rook").bestTime()).contains(Duration.ofMillis(2_500));
 
-        assertThat(cupScores.get("Wren").mapsFinished()).isEqualTo(1);
-        assertThat(cupScores.get("Wren").bestTime()).contains(Duration.ofMillis(3_650));
+        assertThat(PLAYTHROUGH.cupScores().get("Wren").mapsFinished()).isEqualTo(1);
+        assertThat(PLAYTHROUGH.cupScores().get("Wren").bestTime()).contains(Duration.ofMillis(3_650));
 
-        assertThat(cupScores.get("Pike").mapsFinished()).isEqualTo(1);
-        assertThat(cupScores.get("Pike").bestTime()).contains(Duration.ofMillis(5_250));
+        assertThat(PLAYTHROUGH.cupScores().get("Pike").mapsFinished()).isEqualTo(1);
+        assertThat(PLAYTHROUGH.cupScores().get("Pike").bestTime()).contains(Duration.ofMillis(5_250));
 
         // The DNF rows have no completion time at all. They were handed the full phase duration as
         // their elapsed time — 8.000 s, which would have been the smallest value in Pike's cup and
         // the largest in Wren's — and the scorer declined to call it a result.
-        assertThat(resultFor(0, "Pike").score().completionTime()).isEmpty();
-        assertThat(resultFor(1, "Wren").score().completionTime()).isEmpty();
-        assertThat(cupScores.values()).extracting(CupScore::bestTime)
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Pike").score().completionTime()).isEmpty();
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Wren").score().completionTime()).isEmpty();
+        assertThat(PLAYTHROUGH.cupScores().values()).extracting(CupScore::bestTime)
                 .doesNotContain(Optional.of(Duration.ofSeconds(8)));
     }
 
@@ -664,14 +676,14 @@ class CupPlaythroughTest {
     @Test
     void checkpointsAreRecordedWhenTheyArePassed() {
         // Map one's only CHECKPOINT is ring 2; Pike stopped after ring 1 and so reached none.
-        assertThat(resultFor(0, "Rook").progress().lastCheckpointIndex()).isEqualTo(2);
-        assertThat(resultFor(0, "Wren").progress().lastCheckpointIndex()).isEqualTo(2);
-        assertThat(resultFor(0, "Pike").progress().lastCheckpointIndex()).isEqualTo(-1);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Rook").progress().lastCheckpointIndex()).isEqualTo(2);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Wren").progress().lastCheckpointIndex()).isEqualTo(2);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Pike").progress().lastCheckpointIndex()).isEqualTo(-1);
 
         // Map two's CHECKPOINT is ring 0, so even Wren, who stopped after it, has it recorded.
-        assertThat(resultFor(1, "Rook").progress().lastCheckpointIndex()).isZero();
-        assertThat(resultFor(1, "Pike").progress().lastCheckpointIndex()).isZero();
-        assertThat(resultFor(1, "Wren").progress().lastCheckpointIndex()).isZero();
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Rook").progress().lastCheckpointIndex()).isZero();
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Pike").progress().lastCheckpointIndex()).isZero();
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Wren").progress().lastCheckpointIndex()).isZero();
     }
 
     /**
@@ -681,7 +693,7 @@ class CupPlaythroughTest {
      * <p>The course is ten rings along +z, ring 6 a checkpoint, and each ring scores {@code 2 * index + 1}. The racer
      * passes ring 7 and lands, so the reset goes back to ring 6 and ring 7 is taken back. Flown again, ring 7 scores
      * once. The course and the lane are built here, so the test does not depend on the cup played in
-     * {@link #playTheWholeCup()}.
+     * {@link #play()}.
      */
     @Test
     void aCheckpointResetKeepsTheScoreOfTheRingsBeforeIt() {
@@ -748,19 +760,19 @@ class CupPlaythroughTest {
      */
     @Test
     void ringEffectsAreDecidedByRingTypeAlongTheWay() {
-        assertThat(resultFor(0, "Rook").effectsApplied()).isEqualTo(2);
-        assertThat(resultFor(0, "Rook").velocity()).isEqualTo(new Vec3(0.0, 0.0, 9.0));
-        assertThat(resultFor(0, "Wren").effectsApplied()).isEqualTo(2);
-        assertThat(resultFor(0, "Wren").velocity()).isEqualTo(new Vec3(0.0, 0.0, 9.0));
-        assertThat(resultFor(0, "Pike").effectsApplied()).isEqualTo(1);
-        assertThat(resultFor(0, "Pike").velocity()).isEqualTo(new Vec3(0.0, 0.0, 6.0));
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Rook").effectsApplied()).isEqualTo(2);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Rook").velocity()).isEqualTo(new Vec3(0.0, 0.0, 9.0));
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Wren").effectsApplied()).isEqualTo(2);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Wren").velocity()).isEqualTo(new Vec3(0.0, 0.0, 9.0));
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Pike").effectsApplied()).isEqualTo(1);
+        assertThat(resultFor(PLAYTHROUGH.results(), 0, "Pike").velocity()).isEqualTo(new Vec3(0.0, 0.0, 6.0));
 
-        assertThat(resultFor(1, "Rook").effectsApplied()).isEqualTo(1);
-        assertThat(resultFor(1, "Rook").velocity()).isEqualTo(new Vec3(0.0, 0.0, 2.0));
-        assertThat(resultFor(1, "Pike").effectsApplied()).isEqualTo(1);
-        assertThat(resultFor(1, "Pike").velocity()).isEqualTo(new Vec3(0.0, 0.0, 2.0));
-        assertThat(resultFor(1, "Wren").effectsApplied()).isZero();
-        assertThat(resultFor(1, "Wren").velocity()).isEqualTo(NOMINAL_VELOCITY);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Rook").effectsApplied()).isEqualTo(1);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Rook").velocity()).isEqualTo(new Vec3(0.0, 0.0, 2.0));
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Pike").effectsApplied()).isEqualTo(1);
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Pike").velocity()).isEqualTo(new Vec3(0.0, 0.0, 2.0));
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Wren").effectsApplied()).isZero();
+        assertThat(resultFor(PLAYTHROUGH.results(), 1, "Wren").velocity()).isEqualTo(NOMINAL_VELOCITY);
     }
 
     /**
