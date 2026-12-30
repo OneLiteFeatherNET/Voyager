@@ -1,6 +1,6 @@
 package net.elytrarace.voyager.setup;
 
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.CommandMessages;
 import net.elytrarace.voyager.platform.text.SetupMessages;
 import net.elytrarace.voyager.platform.text.VoyagerTranslator;
 import net.kyori.adventure.text.Component;
@@ -27,7 +27,7 @@ class SetupBundleTest {
 
     @Test
     void anUnauthorisedSetupUserSeesTheEnglishRefusalNotTheKey() {
-        assertThat(render(Messages.commandDenied(), Locale.US))
+        assertThat(render(CommandMessages.commandDenied(), Locale.US))
                 .isEqualTo("You may not run this command");
     }
 }

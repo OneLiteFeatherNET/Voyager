@@ -3,7 +3,7 @@ package net.elytrarace.voyager.platform.lifecycle;
 import net.elytrarace.voyager.api.permission.PermissionNode;
 import net.elytrarace.voyager.api.permission.PermissionPolicy;
 import net.elytrarace.voyager.platform.permission.PlayerSubjects;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.CommandMessages;
 import net.minestom.server.command.CommandSender;
 import net.minestom.server.command.builder.Command;
 import net.minestom.server.entity.Player;
@@ -34,7 +34,7 @@ public final class StopCommand extends Command {
         if (policy.allows(PlayerSubjects.of(player), PermissionNode.VOYAGER_COMMAND_STOP)) {
             shutdown.request();
         } else {
-            sender.sendMessage(Messages.commandDenied());
+            sender.sendMessage(CommandMessages.commandDenied());
         }
     }
 }

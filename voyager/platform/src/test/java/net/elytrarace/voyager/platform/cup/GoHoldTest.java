@@ -1,7 +1,7 @@
 package net.elytrarace.voyager.platform.cup;
 
 import net.elytrarace.voyager.api.math.Vec3;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.HudMessages;
 import net.elytrarace.voyager.race.flow.RaceTimings;
 import net.elytrarace.voyager.race.run.RaceRun;
 import net.kyori.adventure.text.Component;
@@ -76,7 +76,7 @@ class GoHoldTest {
             assertThat(PlacementFixture.atSpawn(placed, cup.firstWorld, PlacementFixture.FIRST_SPAWN))
                     .as("the placed racer stays on the spawn while GO is held").isTrue();
             assertThat(loading.getInstance()).as("the loading racer has not been moved").isSameAs(cup.lobby);
-            loadingBars.assertAnyMatch(packet -> showsTitle(packet, Messages.waitBossBarWaiting(1)));
+            loadingBars.assertAnyMatch(packet -> showsTitle(packet, HudMessages.waitBossBarWaiting(1)));
         }
     }
 

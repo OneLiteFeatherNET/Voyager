@@ -4,7 +4,7 @@ import net.elytrarace.voyager.api.stats.LeaderboardEntry;
 import net.elytrarace.voyager.api.stats.PlayerProfile;
 import net.elytrarace.voyager.platform.catalog.CatalogSnapshot;
 import net.elytrarace.voyager.platform.text.DisplayName;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.StatsMessages;
 import net.kyori.adventure.text.Component;
 
 import java.util.ArrayList;
@@ -36,19 +36,19 @@ public final class StatsReplies {
      */
     public static List<Component> profile(PlayerProfile profile, String name, CatalogSnapshot catalog) {
         if (!hasRankedRecord(profile)) {
-            return List.of(Messages.statsProfileNone(name));
+            return List.of(StatsMessages.statsProfileNone(name));
         }
         List<Component> lines = new ArrayList<>();
-        lines.add(Messages.statsProfileHeader(name));
-        lines.add(Messages.statsProfileCups(profile.cupsPlayed()));
-        lines.add(Messages.statsProfileWins(profile.cupsWon()));
-        lines.add(Messages.statsProfileMedals(profile.diamonds(), profile.golds(), profile.silvers(), profile.bronzes()));
-        lines.add(Messages.statsProfileFlight(profile.flightMillis()));
+        lines.add(StatsMessages.statsProfileHeader(name));
+        lines.add(StatsMessages.statsProfileCups(profile.cupsPlayed()));
+        lines.add(StatsMessages.statsProfileWins(profile.cupsWon()));
+        lines.add(StatsMessages.statsProfileMedals(profile.diamonds(), profile.golds(), profile.silvers(), profile.bronzes()));
+        lines.add(StatsMessages.statsProfileFlight(profile.flightMillis()));
         Map<String, Integer> fastest = new TreeMap<>();
         for (PlayerProfile.PersonalBest best : profile.personalBests()) {
             fastest.merge(best.mapKey(), best.bestTimeMillis(), Math::min);
         }
-        fastest.forEach((mapKey, millis) -> lines.add(Messages.statsProfileBest(mapName(catalog, mapKey), millis)));
+        fastest.forEach((mapKey, millis) -> lines.add(StatsMessages.statsProfileBest(mapName(catalog, mapKey), millis)));
         return List.copyOf(lines);
     }
 
@@ -70,12 +70,12 @@ public final class StatsReplies {
      */
     public static List<Component> leaderboard(Component mapName, List<LeaderboardEntry> entries) {
         if (entries.isEmpty()) {
-            return List.of(Messages.statsLeaderboardEmpty(mapName));
+            return List.of(StatsMessages.statsLeaderboardEmpty(mapName));
         }
         List<Component> lines = new ArrayList<>();
-        lines.add(Messages.statsLeaderboardHeader(mapName));
+        lines.add(StatsMessages.statsLeaderboardHeader(mapName));
         entries.stream().limit(LEADERBOARD_LENGTH).forEach(entry -> lines.add(
-                Messages.statsLeaderboardEntry(entry.rank(), entry.name(), entry.bestTimeMillis())));
+                StatsMessages.statsLeaderboardEntry(entry.rank(), entry.name(), entry.bestTimeMillis())));
         return List.copyOf(lines);
     }
 

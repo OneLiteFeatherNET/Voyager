@@ -2,7 +2,7 @@ package net.elytrarace.voyager.platform.handoff;
 
 import net.elytrarace.voyager.api.handoff.PlayerHandoff;
 import net.elytrarace.voyager.api.handoff.exception.HandoffUnavailableException;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.LobbyMessages;
 import net.kyori.adventure.text.Component;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.Player;
@@ -56,7 +56,7 @@ class HubHandoffTest {
         hub.send(List.of(racer));
 
         assertThat(kicked).containsExactly(racer);
-        assertThat(reasons).containsExactly(Messages.handoffDisconnect());
+        assertThat(reasons).containsExactly(LobbyMessages.handoffDisconnect());
     }
 
     @Test
@@ -73,7 +73,7 @@ class HubHandoffTest {
 
         hub.send(List.of(racer));
 
-        assertThat(reasons).containsExactly(Messages.handoffDisconnect());
+        assertThat(reasons).containsExactly(LobbyMessages.handoffDisconnect());
         assertThat(logged)
                 .as("a refusal is logged once, and the line names the racer")
                 .singleElement()

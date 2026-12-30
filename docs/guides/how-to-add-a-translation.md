@@ -14,7 +14,7 @@ German bundle lacks is shown in English. Decision and rationale: ADR-0038.
 
 To add a key:
 
-1. Name it in `Messages` (game) or `SetupMessages` (setup). Use a key constant, never a literal in the method body.
+1. Name it in the `*Messages` class of its domain, such as `LobbyMessages` or `ResultMessages` (game), or in `SetupMessages` (setup). Use a key constant, never a literal in the method body.
 2. Add the line to the English file, then the German file, with the same key, the same `<arg:N>` indices and the same
    `<c-*>`/`<m-*>` tags. Write German with informal "du". Keep `.` as the decimal separator for times.
 3. Run `./gradlew :voyager:fitness:test`. `MessageBundleParityTest` fails when a key is missing in either locale, is

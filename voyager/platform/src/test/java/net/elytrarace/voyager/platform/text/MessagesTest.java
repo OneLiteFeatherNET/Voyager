@@ -54,7 +54,7 @@ class MessagesTest {
 
     @Test
     void theFlightHudCarriesTheClockTheCounterTheTotalAndThePad() {
-        Component hud = Messages.flightHud(Duration.ofMillis(23_400), 12, 35, false);
+        Component hud = HudMessages.flightHud(Duration.ofMillis(23_400), 12, 35, false);
 
         assertThat(translatable(hud).key()).isEqualTo("voyager.hud.flight");
         assertThat(argumentsOf(hud)).containsExactly("0:23.4", "12", "35", "      ");
@@ -69,7 +69,7 @@ class MessagesTest {
     void thePadIsTheSameWidthAsTheClockItBalances() {
         for (Duration elapsed : List.of(Duration.ZERO, Duration.ofMillis(23_400),
                 Duration.ofSeconds(300), Duration.ofSeconds(700))) {
-            List<String> arguments = argumentsOf(Messages.flightHud(elapsed, 1, 35, false));
+            List<String> arguments = argumentsOf(HudMessages.flightHud(elapsed, 1, 35, false));
 
             assertThat(arguments.get(3)).hasSameSizeAs(arguments.getFirst());
             assertThat(arguments.get(3)).isBlank();
@@ -82,8 +82,8 @@ class MessagesTest {
      */
     @Test
     void aRingPassRecoloursTheCounterWithoutChangingTheLayout() {
-        Component quiet = Messages.flightHud(Duration.ofMillis(23_400), 12, 35, false);
-        Component flashing = Messages.flightHud(Duration.ofMillis(23_400), 12, 35, true);
+        Component quiet = HudMessages.flightHud(Duration.ofMillis(23_400), 12, 35, false);
+        Component flashing = HudMessages.flightHud(Duration.ofMillis(23_400), 12, 35, true);
 
         assertThat(argumentsOf(flashing)).isEqualTo(argumentsOf(quiet));
         assertThat(counterColour(quiet)).isEqualTo(Palette.VALUE);
@@ -102,7 +102,7 @@ class MessagesTest {
     void theBossBarCarriesTheBandAndTheTimeLeftInIt() {
         MedalOutlook diamond = new MedalOutlook(MedalTier.DIAMOND, Optional.of(Duration.ofMillis(36_600)));
 
-        Component bar = Messages.bossBarTitle(1, 3, Component.text("skylift"), diamond.tier(), diamond.untilLost());
+        Component bar = HudMessages.bossBarTitle(1, 3, Component.text("skylift"), diamond.tier(), diamond.untilLost());
 
         assertThat(translatable(bar).key()).isEqualTo("voyager.hud.bossbar");
         assertThat(argumentsOf(bar)).containsExactly("1", "3", "skylift", "@voyager.hud.medal.left");
@@ -116,7 +116,7 @@ class MessagesTest {
     void theLastBandHasNoCountdownAtAll() {
         MedalOutlook finish = new MedalOutlook(MedalTier.FINISH, Optional.empty());
 
-        Component bar = Messages.bossBarTitle(2, 3, Component.text("skylift"), finish.tier(), finish.untilLost());
+        Component bar = HudMessages.bossBarTitle(2, 3, Component.text("skylift"), finish.tier(), finish.untilLost());
 
         assertThat(translatable(bar).key()).isEqualTo("voyager.hud.bossbar.last");
         assertThat(argumentsOf(bar)).containsExactly("2", "3", "skylift", "@voyager.hud.medal.last");
@@ -128,7 +128,7 @@ class MessagesTest {
 
     @Test
     void theMapBannerCountsMapsAsAPlayerDoes() {
-        Component banner = Messages.mapBanner(1, 3, Component.text("skylift"), 35, Duration.ofSeconds(60));
+        Component banner = RaceMessages.mapBanner(1, 3, Component.text("skylift"), 35, Duration.ofSeconds(60));
 
         assertThat(argumentsOf(banner)).containsExactly("1", "3", "skylift", "35", "1:00");
     }
@@ -139,21 +139,21 @@ class MessagesTest {
      */
     @Test
     void aMapNameWithAngleBracketsIsPassedAsPlainTextAndNotParsed() {
-        Component banner = Messages.mapBanner(1, 3, Component.text("<rainbow>Blue</rainbow>"), 35, Duration.ofSeconds(60));
+        Component banner = RaceMessages.mapBanner(1, 3, Component.text("<rainbow>Blue</rainbow>"), 35, Duration.ofSeconds(60));
 
         assertThat(argumentsOf(banner)).contains("<rainbow>Blue</rainbow>");
     }
 
     @Test
     void aFinishCarriesTheCourseAndTheTimeToATenth() {
-        Component finished = Messages.finished(Component.text("skylift"), Duration.ofMillis(58_400));
+        Component finished = RaceMessages.finished(Component.text("skylift"), Duration.ofMillis(58_400));
 
         assertThat(argumentsOf(finished)).containsExactly("skylift", "0:58.4");
     }
 
     @Test
     void aMedalResultBreaksTheScoreIntoWhatEarnedIt() {
-        Component result = Messages.mapResult(Component.text("skylift"), 350, 60, MedalTier.GOLD, 10, 420);
+        Component result = ResultMessages.mapResult(Component.text("skylift"), 350, 60, MedalTier.GOLD, 10, 420);
 
         assertThat(translatable(result).key()).isEqualTo("voyager.result.map.medal");
         assertThat(argumentsOf(result)).containsExactly("skylift", "350", "60", "@voyager.medal.gold", "10", "420");
@@ -165,7 +165,7 @@ class MessagesTest {
      */
     @Test
     void aDnfIsToldHowFarItGot() {
-        Component result = Messages.mapResultDnf(Component.text("skylift"), 23, 35, 230);
+        Component result = ResultMessages.mapResultDnf(Component.text("skylift"), 23, 35, 230);
 
         assertThat(translatable(result).key()).isEqualTo("voyager.result.map.dnf");
         assertThat(argumentsOf(result)).containsExactly("skylift", "23", "35", "230");
@@ -174,7 +174,7 @@ class MessagesTest {
     /** The subtitle names the seconds to save and the medal they would earn, with the dot as the separator. */
     @Test
     void theNextGoalNamesTheSecondsToSaveAndTheMedalItBuys() {
-        Component goal = Messages.mapResultNextGoal(Duration.ofMillis(800), MedalTier.GOLD);
+        Component goal = ResultMessages.mapResultNextGoal(Duration.ofMillis(800), MedalTier.GOLD);
 
         assertThat(translatable(goal).key()).isEqualTo("voyager.result.map.subtitle.next");
         assertThat(argumentsOf(goal)).containsExactly("0.8", "@voyager.medal.gold");
@@ -183,7 +183,7 @@ class MessagesTest {
     /** A DNF's subtitle is the progress fact alone: the rings reached, and no points. */
     @Test
     void aDnfSubtitleNamesTheRingsReachedAndNoPoints() {
-        Component subtitle = Messages.mapResultSubtitleDnf(23, 35);
+        Component subtitle = ResultMessages.mapResultSubtitleDnf(23, 35);
 
         assertThat(translatable(subtitle).key()).isEqualTo("voyager.result.map.subtitle.dnf");
         assertThat(argumentsOf(subtitle)).containsExactly("23", "35");
@@ -192,7 +192,7 @@ class MessagesTest {
     /** The missed-ring line names the ring by its number, which counts from one. */
     @Test
     void theMissedRingLineNamesTheRingAndIsAWarning() {
-        Component missed = Messages.ringMissed(5);
+        Component missed = RaceMessages.ringMissed(5);
 
         assertThat(translatable(missed).key()).isEqualTo("voyager.race.ring.missed");
         assertThat(argumentsOf(missed)).containsExactly("5");
@@ -200,16 +200,16 @@ class MessagesTest {
 
     @Test
     void theWinnerIsTitledVictoryAndAFourthPlaceIsTitledWithItsNumber() {
-        assertThat(translatable(Messages.placeTitle(1)).key()).isEqualTo("voyager.cup.place.1.title");
-        assertThat(translatable(Messages.placeTitle(4)).key()).isEqualTo("voyager.cup.place.other.title");
-        assertThat(argumentsOf(Messages.placeTitle(4))).containsExactly("4");
+        assertThat(translatable(ResultMessages.placeTitle(1)).key()).isEqualTo("voyager.cup.place.1.title");
+        assertThat(translatable(ResultMessages.placeTitle(4)).key()).isEqualTo("voyager.cup.place.other.title");
+        assertThat(argumentsOf(ResultMessages.placeTitle(4))).containsExactly("4");
     }
 
     @Test
     void theViewersOwnStandingsRowIsBoldAndOthersAreNot() {
-        Component mine = Messages.cupRow(4, Messages.racerName("Me"), 10, Optional.empty(), 1, 2,
+        Component mine = ResultMessages.cupRow(4, RaceMessages.racerName("Me"), 10, Optional.empty(), 1, 2,
                 Optional.of(3), 5, true);
-        Component theirs = Messages.cupRow(4, Messages.racerName("Me"), 10, Optional.empty(), 1, 2,
+        Component theirs = ResultMessages.cupRow(4, RaceMessages.racerName("Me"), 10, Optional.empty(), 1, 2,
                 Optional.of(3), 5, false);
 
         assertThat(mine.style().decorations().get(TextDecoration.BOLD)).isEqualTo(TextDecoration.State.TRUE);
@@ -218,7 +218,7 @@ class MessagesTest {
 
     @Test
     void aStandingsRowCarriesThePlaceTheNameThePointsTheMapsAndTheBest() {
-        Component row = Messages.cupRow(2, Messages.racerName("Bob"), 380, Optional.of(Duration.ofMillis(56_100)),
+        Component row = ResultMessages.cupRow(2, RaceMessages.racerName("Bob"), 380, Optional.of(Duration.ofMillis(56_100)),
                 3, 3, Optional.of(58), 70, false);
 
         assertThat(argumentsOf(row)).containsExactly("2", "Bob", "380", "0:56.1", "3", "3", "58", "70");
@@ -230,7 +230,7 @@ class MessagesTest {
      */
     @Test
     void aRacerWithNoFinishedMapGetsAPlaceholderRatherThanAZero() {
-        Component row = Messages.cupRow(3, Messages.departed(), 150, Optional.empty(), 0, 3, Optional.empty(), 70, false);
+        Component row = ResultMessages.cupRow(3, RaceMessages.departed(), 150, Optional.empty(), 0, 3, Optional.empty(), 70, false);
 
         assertThat(argumentsOf(row))
                 .containsExactly("3", "@voyager.result.cup.departed", "150", "@voyager.result.cup.notime", "0", "3",
@@ -239,15 +239,15 @@ class MessagesTest {
 
     @Test
     void aDepartedRacerIsNamedRatherThanPrintedAsAUuid() {
-        assertThat(translatable(Messages.departed()).key()).isEqualTo("voyager.result.cup.departed");
-        assertThat(translatable(Messages.departed()).arguments()).isEmpty();
+        assertThat(translatable(RaceMessages.departed()).key()).isEqualTo("voyager.result.cup.departed");
+        assertThat(translatable(RaceMessages.departed()).arguments()).isEmpty();
     }
 
     @Test
     void everyMedalHasItsOwnKey() {
         Set<String> keys = new HashSet<>();
         for (MedalTier tier : MedalTier.values()) {
-            keys.add(translatable(Messages.medal(tier)).key());
+            keys.add(translatable(ResultMessages.medal(tier)).key());
         }
 
         assertThat(keys).hasSize(MedalTier.values().length);
@@ -266,29 +266,29 @@ class MessagesTest {
     @Test
     void noTwoMessagesShareAKey() {
         List<Component> everyMessage = List.of(
-                Messages.flightHud(Duration.ZERO, 0, 35, false),
-                Messages.bossBarTitle(1, 1, Component.text("m"), MedalTier.GOLD, Optional.of(Duration.ZERO)),
-                Messages.bossBarTitle(1, 1, Component.text("m"), MedalTier.FINISH, Optional.empty()),
-                Messages.countdownDigit(3),
-                Messages.go(),
-                Messages.mapBanner(1, 1, Component.text("m"), 1, Duration.ofSeconds(1)),
-                Messages.finished(Component.text("m"), Duration.ZERO),
-                Messages.joinedMidCup(),
-                Messages.mapResult(Component.text("m"), 1, 2, MedalTier.GOLD, 3, 6),
-                Messages.mapResultDnf(Component.text("m"), 1, 2, 3),
-                Messages.mapResultNextGoal(Duration.ZERO, MedalTier.GOLD),
-                Messages.mapResultSubtitleDnf(1, 2),
-                Messages.ringMissed(1),
-                Messages.playersJoined(2, 3, 4),
-                Messages.placeTitle(1),
-                Messages.placePoints(2),
-                Messages.cupHeading(Component.text("c")),
-                Messages.cupMaps(List.of(Component.text("m"))),
-                Messages.cupRow(1, Messages.racerName("n"), 1, Optional.empty(), 1, 1, Optional.empty(), 1, false),
-                Messages.departed(),
-                Messages.cupRestarted(Component.text("c")),
-                Messages.skipTaken(),
-                Messages.skipRefused());
+                HudMessages.flightHud(Duration.ZERO, 0, 35, false),
+                HudMessages.bossBarTitle(1, 1, Component.text("m"), MedalTier.GOLD, Optional.of(Duration.ZERO)),
+                HudMessages.bossBarTitle(1, 1, Component.text("m"), MedalTier.FINISH, Optional.empty()),
+                RaceMessages.countdownDigit(3),
+                RaceMessages.go(),
+                RaceMessages.mapBanner(1, 1, Component.text("m"), 1, Duration.ofSeconds(1)),
+                RaceMessages.finished(Component.text("m"), Duration.ZERO),
+                RaceMessages.joinedMidCup(),
+                ResultMessages.mapResult(Component.text("m"), 1, 2, MedalTier.GOLD, 3, 6),
+                ResultMessages.mapResultDnf(Component.text("m"), 1, 2, 3),
+                ResultMessages.mapResultNextGoal(Duration.ZERO, MedalTier.GOLD),
+                ResultMessages.mapResultSubtitleDnf(1, 2),
+                RaceMessages.ringMissed(1),
+                LobbyMessages.playersJoined(2, 3, 4),
+                ResultMessages.placeTitle(1),
+                ResultMessages.placePoints(2),
+                ResultMessages.cupHeading(Component.text("c")),
+                ResultMessages.cupMaps(List.of(Component.text("m"))),
+                ResultMessages.cupRow(1, RaceMessages.racerName("n"), 1, Optional.empty(), 1, 1, Optional.empty(), 1, false),
+                RaceMessages.departed(),
+                CommandMessages.cupRestarted(Component.text("c")),
+                CommandMessages.skipTaken(),
+                CommandMessages.skipRefused());
 
         List<String> keys = everyMessage.stream().map(m -> translatable(m).key()).toList();
 
@@ -303,7 +303,7 @@ class MessagesTest {
      */
     @Test
     void aRacerNameIsPlainAndUncolouredSoTheLineDecides() {
-        Component name = Messages.racerName("Bob");
+        Component name = RaceMessages.racerName("Bob");
 
         assertThat(PlainTextComponentSerializer.plainText().serialize(name)).isEqualTo("Bob");
         assertThat(name.color()).isNull();
@@ -315,7 +315,7 @@ class MessagesTest {
 
     @Test
     void theActionBarWhileWaitingNamesTheRacersStillNeeded() {
-        Component waiting = Messages.lobbyActionBarWaiting(2);
+        Component waiting = LobbyMessages.lobbyActionBarWaiting(2);
 
         assertThat(translatable(waiting).key()).isEqualTo("voyager.lobby.actionbar.waiting.other");
         assertThat(argumentsOf(waiting)).containsExactly("2");
@@ -323,7 +323,7 @@ class MessagesTest {
 
     @Test
     void theActionBarHasTheSingularKeyForOneRacerShort() {
-        Component waiting = Messages.lobbyActionBarWaiting(1);
+        Component waiting = LobbyMessages.lobbyActionBarWaiting(1);
 
         assertThat(translatable(waiting).key()).isEqualTo("voyager.lobby.actionbar.waiting.one");
         assertThat(argumentsOf(waiting)).containsExactly("1");
@@ -335,18 +335,18 @@ class MessagesTest {
      */
     @Test
     void countdownShowsWholeSecondsOfTheLobby() {
-        assertThat(argumentsOf(Messages.lobbyActionBarCountdown(Duration.ofSeconds(20)))).containsExactly("20");
-        assertThat(argumentsOf(Messages.lobbyActionBarCountdown(Duration.ofSeconds(6)))).containsExactly("6");
+        assertThat(argumentsOf(LobbyMessages.lobbyActionBarCountdown(Duration.ofSeconds(20)))).containsExactly("20");
+        assertThat(argumentsOf(LobbyMessages.lobbyActionBarCountdown(Duration.ofSeconds(6)))).containsExactly("6");
     }
 
     @Test
     void countdownRoundsAPartialSecondUp() {
-        assertThat(argumentsOf(Messages.lobbyActionBarCountdown(Duration.ofMillis(5_400)))).containsExactly("6");
+        assertThat(argumentsOf(LobbyMessages.lobbyActionBarCountdown(Duration.ofMillis(5_400)))).containsExactly("6");
     }
 
     @Test
     void cancelledLineNamesOnlineAndNeeded() {
-        Component cancelled = Messages.lobbyCancelled(1, 2);
+        Component cancelled = LobbyMessages.lobbyCancelled(1, 2);
 
         assertThat(translatable(cancelled).key()).isEqualTo("voyager.lobby.cancelled");
         assertThat(argumentsOf(cancelled)).containsExactly("1", "2");
@@ -354,7 +354,7 @@ class MessagesTest {
 
     @Test
     void theJoinLineReadsNameCountAndMaximum() {
-        Component joined = Messages.playerJoined("Steve", 4, 16);
+        Component joined = LobbyMessages.playerJoined("Steve", 4, 16);
 
         assertThat(translatable(joined).key()).isEqualTo("voyager.lobby.player.join");
         assertThat(argumentsOf(joined)).containsExactly("Steve", "4", "16");
@@ -362,7 +362,7 @@ class MessagesTest {
 
     @Test
     void theSidebarRacersLineNamesOnlineAndMaximum() {
-        Component racers = Messages.lobbySidebarRacers(3, 16);
+        Component racers = LobbyMessages.lobbySidebarRacers(3, 16);
 
         assertThat(translatable(racers).key()).isEqualTo("voyager.lobby.sidebar.racers");
         assertThat(argumentsOf(racers)).containsExactly("3", "16");
@@ -370,7 +370,7 @@ class MessagesTest {
 
     @Test
     void theSidebarStatusCountsTheSecondsToTheStart() {
-        Component starts = Messages.lobbySidebarStatusCountdown(Duration.ofSeconds(12));
+        Component starts = LobbyMessages.lobbySidebarStatusCountdown(Duration.ofSeconds(12));
 
         assertThat(translatable(starts).key()).isEqualTo("voyager.lobby.sidebar.status.countdown");
         assertThat(argumentsOf(starts)).containsExactly("12");
@@ -378,17 +378,17 @@ class MessagesTest {
 
     @Test
     void theOutOfBoundsResetTitleNamesTheOutOfBoundsReason() {
-        assertThat(translatable(Messages.resetTitle(true)).key()).isEqualTo("voyager.reset.title.outofbounds");
+        assertThat(translatable(RaceMessages.resetTitle(true)).key()).isEqualTo("voyager.reset.title.outofbounds");
     }
 
     @Test
     void theLandedResetTitleNamesTheLanding() {
-        assertThat(translatable(Messages.resetTitle(false)).key()).isEqualTo("voyager.reset.title.landed");
+        assertThat(translatable(RaceMessages.resetTitle(false)).key()).isEqualTo("voyager.reset.title.landed");
     }
 
     @Test
     void aCheckpointTargetNamesTheCheckpointByItsOneBasedNumber() {
-        TranslatableComponent target = translatable(Messages.resetSubtitle(OptionalInt.of(3)));
+        TranslatableComponent target = translatable(RaceMessages.resetSubtitle(OptionalInt.of(3)));
 
         assertThat(target.key()).isEqualTo("voyager.reset.target.checkpoint");
         assertThat(PlainTextComponentSerializer.plainText().serialize(target.arguments().getFirst().asComponent())).isEqualTo("3");
@@ -396,7 +396,7 @@ class MessagesTest {
 
     @Test
     void aResetToTheStartHasItsOwnTargetKey() {
-        assertThat(translatable(Messages.resetSubtitle(OptionalInt.empty())).key())
+        assertThat(translatable(RaceMessages.resetSubtitle(OptionalInt.empty())).key())
                 .isEqualTo("voyager.reset.target.start");
     }
 
@@ -406,7 +406,7 @@ class MessagesTest {
 
     @Test
     void aFinishedComputerRacerIsNamedAndTimed() {
-        Component line = Messages.computerRacerFinished(2, Duration.ofMillis(23_400));
+        Component line = RaceMessages.computerRacerFinished(2, Duration.ofMillis(23_400));
 
         assertThat(translatable(line).key()).isEqualTo("voyager.com.racer.finished");
         assertThat(argumentsOf(line)).containsExactly("@voyager.com.racer.name", "0:23.4");
@@ -414,7 +414,7 @@ class MessagesTest {
 
     @Test
     void aComputerRacerIsNamedByItsNumber() {
-        Component line = Messages.computerRacerName(2);
+        Component line = RaceMessages.computerRacerName(2);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.com.racer.name");
         assertThat(argumentsOf(line)).containsExactly("2");
@@ -422,7 +422,7 @@ class MessagesTest {
 
     @Test
     void theGoSubtitleHasItsOwnKey() {
-        Component line = Messages.goJump();
+        Component line = RaceMessages.goJump();
 
         assertThat(translatable(line).key()).isEqualTo("voyager.race.go.jump");
         assertThat(argumentsOf(line)).isEmpty();
@@ -430,7 +430,7 @@ class MessagesTest {
 
     @Test
     void theMapIntroSubtitleNamesTheAuthors() {
-        Component line = Messages.mapIntroSubtitle("Ada, Bo");
+        Component line = RaceMessages.mapIntroSubtitle("Ada, Bo");
 
         assertThat(translatable(line).key()).isEqualTo("voyager.map.intro.authors");
         assertThat(argumentsOf(line)).containsExactly("Ada, Bo");
@@ -438,7 +438,7 @@ class MessagesTest {
 
     @Test
     void theLeaveItemIsNamed() {
-        Component line = Messages.leaveItemName();
+        Component line = LobbyMessages.leaveItemName();
 
         assertThat(translatable(line).key()).isEqualTo("voyager.lobby.item.leave");
         assertThat(argumentsOf(line)).isEmpty();
@@ -446,7 +446,7 @@ class MessagesTest {
 
     @Test
     void theLeaveItemHasALoreLine() {
-        Component line = Messages.leaveItemLore();
+        Component line = LobbyMessages.leaveItemLore();
 
         assertThat(translatable(line).key()).isEqualTo("voyager.lobby.item.leave.lore");
         assertThat(argumentsOf(line)).isEmpty();
@@ -454,7 +454,7 @@ class MessagesTest {
 
     @Test
     void theTutorialItemIsNamed() {
-        Component line = Messages.tutorialItemName();
+        Component line = LobbyMessages.tutorialItemName();
 
         assertThat(translatable(line).key()).isEqualTo("voyager.lobby.item.tutorial");
         assertThat(argumentsOf(line)).isEmpty();
@@ -462,7 +462,7 @@ class MessagesTest {
 
     @Test
     void theLeaveRefusalHasItsOwnKey() {
-        Component line = Messages.leaveRefused();
+        Component line = LobbyMessages.leaveRefused();
 
         assertThat(translatable(line).key()).isEqualTo("voyager.lobby.leave.refused");
         assertThat(argumentsOf(line)).isEmpty();
@@ -470,7 +470,7 @@ class MessagesTest {
 
     @Test
     void theBoardSaysHowManyMapsFollow() {
-        Component line = Messages.lobbyBoardMore(3);
+        Component line = LobbyMessages.lobbyBoardMore(3);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.lobby.board.more");
         assertThat(argumentsOf(line)).containsExactly("3");
@@ -478,7 +478,7 @@ class MessagesTest {
 
     @Test
     void aBoardLineWithoutAuthorsCarriesPlaceAndMap() {
-        Component line = Messages.lobbyBoardMap(1, Component.text("Ridge"), null);
+        Component line = LobbyMessages.lobbyBoardMap(1, Component.text("Ridge"), null);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.lobby.board.map");
         assertThat(argumentsOf(line)).containsExactly("1", "Ridge");
@@ -486,7 +486,7 @@ class MessagesTest {
 
     @Test
     void aBoardLineWithAuthorsCarriesThemLast() {
-        Component line = Messages.lobbyBoardMap(1, Component.text("Ridge"), "Ada");
+        Component line = LobbyMessages.lobbyBoardMap(1, Component.text("Ridge"), "Ada");
 
         assertThat(translatable(line).key()).isEqualTo("voyager.lobby.board.map.authors");
         assertThat(argumentsOf(line)).containsExactly("1", "Ridge", "Ada");
@@ -494,7 +494,7 @@ class MessagesTest {
 
     @Test
     void theHandoffDisconnectHasItsOwnKey() {
-        Component line = Messages.handoffDisconnect();
+        Component line = LobbyMessages.handoffDisconnect();
 
         assertThat(translatable(line).key()).isEqualTo("voyager.handoff.disconnect");
         assertThat(argumentsOf(line)).isEmpty();
@@ -502,7 +502,7 @@ class MessagesTest {
 
     @Test
     void anEqualPersonalBestHasItsOwnKey() {
-        Component line = Messages.personalBestEqual();
+        Component line = ResultMessages.personalBestEqual();
 
         assertThat(translatable(line).key()).isEqualTo("voyager.result.pb.equal");
         assertThat(argumentsOf(line)).isEmpty();
@@ -510,7 +510,7 @@ class MessagesTest {
 
     @Test
     void aFirstPersonalBestHasItsOwnKey() {
-        Component line = Messages.personalBestFirst();
+        Component line = ResultMessages.personalBestFirst();
 
         assertThat(translatable(line).key()).isEqualTo("voyager.result.pb.first");
         assertThat(argumentsOf(line)).isEmpty();
@@ -518,7 +518,7 @@ class MessagesTest {
 
     @Test
     void aNewPersonalBestCarriesTheDelta() {
-        Component line = Messages.personalBestNew(Duration.ofMillis(1_500));
+        Component line = ResultMessages.personalBestNew(Duration.ofMillis(1_500));
 
         assertThat(translatable(line).key()).isEqualTo("voyager.result.pb.new");
         assertThat(argumentsOf(line)).containsExactly("1.5");
@@ -526,7 +526,7 @@ class MessagesTest {
 
     @Test
     void aSlowerFinishCarriesTheDelta() {
-        Component line = Messages.personalBestSlower(Duration.ofMillis(1_500));
+        Component line = ResultMessages.personalBestSlower(Duration.ofMillis(1_500));
 
         assertThat(translatable(line).key()).isEqualTo("voyager.result.pb.slower");
         assertThat(argumentsOf(line)).containsExactly("1.5");
@@ -534,7 +534,7 @@ class MessagesTest {
 
     @Test
     void aPlaceBehindCarriesPlaceFieldGapAndRival() {
-        Component line = Messages.placeBehind(2, 5, Duration.ofMillis(1_500), Component.text("Bo"));
+        Component line = ResultMessages.placeBehind(2, 5, Duration.ofMillis(1_500), Component.text("Bo"));
 
         assertThat(translatable(line).key()).isEqualTo("voyager.result.place.behind");
         assertThat(argumentsOf(line)).containsExactly("2", "5", "1.5", "Bo");
@@ -542,7 +542,7 @@ class MessagesTest {
 
     @Test
     void aPlaceAheadCarriesPlaceFieldGapAndRival() {
-        Component line = Messages.placeAhead(1, 5, Duration.ofMillis(1_500), Component.text("Bo"));
+        Component line = ResultMessages.placeAhead(1, 5, Duration.ofMillis(1_500), Component.text("Bo"));
 
         assertThat(translatable(line).key()).isEqualTo("voyager.result.place.ahead");
         assertThat(argumentsOf(line)).containsExactly("1", "5", "1.5", "Bo");
@@ -550,7 +550,7 @@ class MessagesTest {
 
     @Test
     void aLonePlaceCarriesPlaceAndField() {
-        Component line = Messages.placeAlone(1, 1);
+        Component line = ResultMessages.placeAlone(1, 1);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.result.place.alone");
         assertThat(argumentsOf(line)).containsExactly("1", "1");
@@ -558,7 +558,7 @@ class MessagesTest {
 
     @Test
     void aMissingReloadPermissionHasItsOwnKey() {
-        Component line = Messages.reloadDenied();
+        Component line = CommandMessages.reloadDenied();
 
         assertThat(translatable(line).key()).isEqualTo("voyager.command.reload.denied");
         assertThat(argumentsOf(line)).isEmpty();
@@ -566,7 +566,7 @@ class MessagesTest {
 
     @Test
     void aMissingPermissionHasItsOwnKey() {
-        Component line = Messages.commandDenied();
+        Component line = CommandMessages.commandDenied();
 
         assertThat(translatable(line).key()).isEqualTo("voyager.command.denied");
         assertThat(argumentsOf(line)).isEmpty();
@@ -574,7 +574,7 @@ class MessagesTest {
 
     @Test
     void aFailedReloadHasItsOwnKey() {
-        Component line = Messages.reloadFailed();
+        Component line = CommandMessages.reloadFailed();
 
         assertThat(translatable(line).key()).isEqualTo("voyager.command.reload.failed");
         assertThat(argumentsOf(line)).isEmpty();
@@ -582,7 +582,7 @@ class MessagesTest {
 
     @Test
     void aPendingReloadHasItsOwnKey() {
-        Component line = Messages.reloadPending();
+        Component line = CommandMessages.reloadPending();
 
         assertThat(translatable(line).key()).isEqualTo("voyager.command.reload.pending");
         assertThat(argumentsOf(line)).isEmpty();
@@ -590,7 +590,7 @@ class MessagesTest {
 
     @Test
     void aRefusedReloadCarriesTheProblemCount() {
-        Component line = Messages.reloadRejected(4);
+        Component line = CommandMessages.reloadRejected(4);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.command.reload.rejected");
         assertThat(argumentsOf(line)).containsExactly("4");
@@ -598,7 +598,7 @@ class MessagesTest {
 
     @Test
     void aReloadProblemCarriesItsLine() {
-        Component line = Messages.reloadProblem("maps/a.json: broken");
+        Component line = CommandMessages.reloadProblem("maps/a.json: broken");
 
         assertThat(translatable(line).key()).isEqualTo("voyager.command.reload.problem");
         assertThat(argumentsOf(line)).containsExactly("maps/a.json: broken");
@@ -606,7 +606,7 @@ class MessagesTest {
 
     @Test
     void aReloadWarningCarriesItsLine() {
-        Component line = Messages.reloadWarning("restart needed");
+        Component line = CommandMessages.reloadWarning("restart needed");
 
         assertThat(translatable(line).key()).isEqualTo("voyager.command.reload.warning");
         assertThat(argumentsOf(line)).containsExactly("restart needed");
@@ -614,7 +614,7 @@ class MessagesTest {
 
     @Test
     void theWaitBarCountsDownToTheNextMap() {
-        Component line = Messages.waitBossBarNext(7);
+        Component line = HudMessages.waitBossBarNext(7);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.wait.bossbar.next");
         assertThat(argumentsOf(line)).containsExactly("7");
@@ -622,7 +622,7 @@ class MessagesTest {
 
     @Test
     void theWaitBarUsesTheSingularForOneRacer() {
-        Component line = Messages.waitBossBarWaiting(1);
+        Component line = HudMessages.waitBossBarWaiting(1);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.wait.bossbar.waiting.one");
         assertThat(argumentsOf(line)).containsExactly("1");
@@ -630,7 +630,7 @@ class MessagesTest {
 
     @Test
     void theWaitBarUsesThePluralForMoreRacers() {
-        Component line = Messages.waitBossBarWaiting(2);
+        Component line = HudMessages.waitBossBarWaiting(2);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.wait.bossbar.waiting.other");
         assertThat(argumentsOf(line)).containsExactly("2");
@@ -638,7 +638,7 @@ class MessagesTest {
 
     @Test
     void theStandingsSidebarHasATitle() {
-        Component line = Messages.waitStandingsTitle();
+        Component line = HudMessages.waitStandingsTitle();
 
         assertThat(translatable(line).key()).isEqualTo("voyager.wait.sidebar.title");
         assertThat(argumentsOf(line)).isEmpty();
@@ -646,7 +646,7 @@ class MessagesTest {
 
     @Test
     void aStandingsFinisherCarriesPlaceNameTimeAndGap() {
-        Component line = Messages.waitStandingsFinisher(1, Component.text("Bo"), Duration.ofMillis(23_400), Duration.ZERO);
+        Component line = HudMessages.waitStandingsFinisher(1, Component.text("Bo"), Duration.ofMillis(23_400), Duration.ZERO);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.wait.sidebar.finisher");
         assertThat(argumentsOf(line)).containsExactly("1", "Bo", "0:23.4", "@voyager.wait.sidebar.gap");
@@ -654,7 +654,7 @@ class MessagesTest {
 
     @Test
     void aStandingsRacingLineCarriesTheName() {
-        Component line = Messages.waitStandingsRacing(Component.text("Bo"));
+        Component line = HudMessages.waitStandingsRacing(Component.text("Bo"));
 
         assertThat(translatable(line).key()).isEqualTo("voyager.wait.sidebar.racing");
         assertThat(argumentsOf(line)).containsExactly("Bo");
@@ -662,7 +662,7 @@ class MessagesTest {
 
     @Test
     void aStandingsDnfLineCarriesTheName() {
-        Component line = Messages.waitStandingsDnf(Component.text("Bo"));
+        Component line = HudMessages.waitStandingsDnf(Component.text("Bo"));
 
         assertThat(translatable(line).key()).isEqualTo("voyager.wait.sidebar.dnf");
         assertThat(argumentsOf(line)).containsExactly("Bo");
@@ -670,7 +670,7 @@ class MessagesTest {
 
     @Test
     void theStandingsSidebarSaysHowManyAreNotListed() {
-        Component line = Messages.waitStandingsMore(3);
+        Component line = HudMessages.waitStandingsMore(3);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.wait.sidebar.more");
         assertThat(argumentsOf(line)).containsExactly("3");
@@ -680,19 +680,19 @@ class MessagesTest {
     void theBoardTitleIsTheCupNameItself() {
         Component cup = Component.text("Alpine");
 
-        assertThat(Messages.lobbyBoardTitle(cup)).isSameAs(cup);
+        assertThat(LobbyMessages.lobbyBoardTitle(cup)).isSameAs(cup);
     }
 
     @Test
     void theHologramShowsTheMapNameItself() {
         Component map = Component.text("Ridge");
 
-        assertThat(Messages.lobbyHologramName(map)).isSameAs(map);
+        assertThat(LobbyMessages.lobbyHologramName(map)).isSameAs(map);
     }
 
     @Test
     void theTutorialBackButtonHasItsOwnKey() {
-        Component line = Messages.tutorialBack();
+        Component line = TutorialMessages.tutorialBack();
 
         assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.button.back");
         assertThat(argumentsOf(line)).isEmpty();
@@ -700,7 +700,7 @@ class MessagesTest {
 
     @Test
     void theTutorialNextButtonHasItsOwnKey() {
-        Component line = Messages.tutorialNext();
+        Component line = TutorialMessages.tutorialNext();
 
         assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.button.next");
         assertThat(argumentsOf(line)).isEmpty();
@@ -708,7 +708,7 @@ class MessagesTest {
 
     @Test
     void theTutorialCloseButtonHasItsOwnKey() {
-        Component line = Messages.tutorialClose();
+        Component line = TutorialMessages.tutorialClose();
 
         assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.button.close");
         assertThat(argumentsOf(line)).isEmpty();
@@ -716,7 +716,7 @@ class MessagesTest {
 
     @Test
     void theCupPageTitleNamesTheCup() {
-        Component line = Messages.tutorialCupTitle(Component.text("Alpine"));
+        Component line = TutorialMessages.tutorialCupTitle(Component.text("Alpine"));
 
         assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.6.title");
         assertThat(argumentsOf(line)).containsExactly("Alpine");
@@ -724,7 +724,7 @@ class MessagesTest {
 
     @Test
     void theCupPageBodyJoinsItsLinesWithNewlines() {
-        Component line = Messages.tutorialCupBody(List.of(Component.text("a"), Component.text("b")));
+        Component line = TutorialMessages.tutorialCupBody(List.of(Component.text("a"), Component.text("b")));
 
         assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.6.body");
         assertThat(argumentsOf(line)).containsExactly("a\nb");
@@ -732,7 +732,7 @@ class MessagesTest {
 
     @Test
     void theCupPageAuthorsLineNamesThem() {
-        Component line = Messages.tutorialCupAuthors("Ada");
+        Component line = TutorialMessages.tutorialCupAuthors("Ada");
 
         assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.6.authors");
         assertThat(argumentsOf(line)).containsExactly("Ada");
@@ -740,7 +740,7 @@ class MessagesTest {
 
     @Test
     void theProfileHeaderNamesThePlayer() {
-        Component line = Messages.statsProfileHeader("Ada");
+        Component line = StatsMessages.statsProfileHeader("Ada");
 
         assertThat(translatable(line).key()).isEqualTo("stats.profile.header");
         assertThat(argumentsOf(line)).containsExactly("Ada");
@@ -748,7 +748,7 @@ class MessagesTest {
 
     @Test
     void theProfileCountsCups() {
-        Component line = Messages.statsProfileCups(3);
+        Component line = StatsMessages.statsProfileCups(3);
 
         assertThat(translatable(line).key()).isEqualTo("stats.profile.cups");
         assertThat(argumentsOf(line)).containsExactly("3");
@@ -756,7 +756,7 @@ class MessagesTest {
 
     @Test
     void theProfileCountsWins() {
-        Component line = Messages.statsProfileWins(2);
+        Component line = StatsMessages.statsProfileWins(2);
 
         assertThat(translatable(line).key()).isEqualTo("stats.profile.wins");
         assertThat(argumentsOf(line)).containsExactly("2");
@@ -764,7 +764,7 @@ class MessagesTest {
 
     @Test
     void theProfileCountsMedalsFromDiamondToBronze() {
-        Component line = Messages.statsProfileMedals(1, 2, 3, 4);
+        Component line = StatsMessages.statsProfileMedals(1, 2, 3, 4);
 
         assertThat(translatable(line).key()).isEqualTo("stats.profile.medals");
         assertThat(argumentsOf(line)).containsExactly("1", "2", "3", "4");
@@ -772,7 +772,7 @@ class MessagesTest {
 
     @Test
     void theProfileSplitsFlightTimeIntoHoursMinutesAndSeconds() {
-        Component line = Messages.statsProfileFlight(3_723_999);
+        Component line = StatsMessages.statsProfileFlight(3_723_999);
 
         assertThat(translatable(line).key()).isEqualTo("stats.profile.flight");
         assertThat(argumentsOf(line)).containsExactly("1", "2", "3");
@@ -780,7 +780,7 @@ class MessagesTest {
 
     @Test
     void anEmptyProfileNamesThePlayer() {
-        Component line = Messages.statsProfileNone("Ada");
+        Component line = StatsMessages.statsProfileNone("Ada");
 
         assertThat(translatable(line).key()).isEqualTo("stats.profile.none");
         assertThat(argumentsOf(line)).containsExactly("Ada");
@@ -788,7 +788,7 @@ class MessagesTest {
 
     @Test
     void anUnknownPlayerIsNamed() {
-        Component line = Messages.statsUnknownPlayer("Ada");
+        Component line = StatsMessages.statsUnknownPlayer("Ada");
 
         assertThat(translatable(line).key()).isEqualTo("stats.unknown_player");
         assertThat(argumentsOf(line)).containsExactly("Ada");
@@ -796,7 +796,7 @@ class MessagesTest {
 
     @Test
     void theLeaderboardHeaderNamesTheMap() {
-        Component line = Messages.statsLeaderboardHeader(Component.text("Ridge"));
+        Component line = StatsMessages.statsLeaderboardHeader(Component.text("Ridge"));
 
         assertThat(translatable(line).key()).isEqualTo("stats.leaderboard.header");
         assertThat(argumentsOf(line)).containsExactly("Ridge");
@@ -804,7 +804,7 @@ class MessagesTest {
 
     @Test
     void anEmptyLeaderboardNamesTheMap() {
-        Component line = Messages.statsLeaderboardEmpty(Component.text("Ridge"));
+        Component line = StatsMessages.statsLeaderboardEmpty(Component.text("Ridge"));
 
         assertThat(translatable(line).key()).isEqualTo("stats.leaderboard.empty");
         assertThat(argumentsOf(line)).containsExactly("Ridge");
@@ -812,7 +812,7 @@ class MessagesTest {
 
     @Test
     void anUnknownMapIsNamed() {
-        Component line = Messages.statsUnknownMap("ridge");
+        Component line = StatsMessages.statsUnknownMap("ridge");
 
         assertThat(translatable(line).key()).isEqualTo("stats.unknown_map");
         assertThat(argumentsOf(line)).containsExactly("ridge");
@@ -820,7 +820,7 @@ class MessagesTest {
 
     @Test
     void aServerWithoutStatisticsHasItsOwnKey() {
-        Component line = Messages.statsNotRecorded();
+        Component line = StatsMessages.statsNotRecorded();
 
         assertThat(translatable(line).key()).isEqualTo("stats.not_recorded");
         assertThat(argumentsOf(line)).isEmpty();
@@ -828,7 +828,7 @@ class MessagesTest {
 
     @Test
     void unavailableStatisticsHaveTheirOwnKey() {
-        Component line = Messages.statsUnavailable();
+        Component line = StatsMessages.statsUnavailable();
 
         assertThat(translatable(line).key()).isEqualTo("stats.unavailable");
         assertThat(argumentsOf(line)).isEmpty();
@@ -836,7 +836,7 @@ class MessagesTest {
 
     @Test
     void theStatisticsUsageLineHasItsOwnKey() {
-        Component line = Messages.statsUsage();
+        Component line = StatsMessages.statsUsage();
 
         assertThat(translatable(line).key()).isEqualTo("stats.usage");
         assertThat(argumentsOf(line)).isEmpty();
@@ -844,7 +844,7 @@ class MessagesTest {
 
     @Test
     void tutorialPage1HasItsOwnTitle() {
-        Component line = Messages.tutorialPageTitle(1);
+        Component line = TutorialMessages.tutorialPageTitle(1);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.1.title");
         assertThat(argumentsOf(line)).isEmpty();
@@ -852,7 +852,7 @@ class MessagesTest {
 
     @Test
     void tutorialPage1HasItsOwnBody() {
-        Component line = Messages.tutorialPageBody(1);
+        Component line = TutorialMessages.tutorialPageBody(1);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.1.body");
         assertThat(argumentsOf(line)).isEmpty();
@@ -860,7 +860,7 @@ class MessagesTest {
 
     @Test
     void tutorialPage2HasItsOwnTitle() {
-        Component line = Messages.tutorialPageTitle(2);
+        Component line = TutorialMessages.tutorialPageTitle(2);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.2.title");
         assertThat(argumentsOf(line)).isEmpty();
@@ -868,7 +868,7 @@ class MessagesTest {
 
     @Test
     void tutorialPage2HasItsOwnBody() {
-        Component line = Messages.tutorialPageBody(2);
+        Component line = TutorialMessages.tutorialPageBody(2);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.2.body");
         assertThat(argumentsOf(line)).isEmpty();
@@ -876,7 +876,7 @@ class MessagesTest {
 
     @Test
     void tutorialPage3HasItsOwnTitle() {
-        Component line = Messages.tutorialPageTitle(3);
+        Component line = TutorialMessages.tutorialPageTitle(3);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.3.title");
         assertThat(argumentsOf(line)).isEmpty();
@@ -884,7 +884,7 @@ class MessagesTest {
 
     @Test
     void tutorialPage3HasItsOwnBody() {
-        Component line = Messages.tutorialPageBody(3);
+        Component line = TutorialMessages.tutorialPageBody(3);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.3.body");
         assertThat(argumentsOf(line)).isEmpty();
@@ -892,7 +892,7 @@ class MessagesTest {
 
     @Test
     void tutorialPage4HasItsOwnTitle() {
-        Component line = Messages.tutorialPageTitle(4);
+        Component line = TutorialMessages.tutorialPageTitle(4);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.4.title");
         assertThat(argumentsOf(line)).isEmpty();
@@ -900,7 +900,7 @@ class MessagesTest {
 
     @Test
     void tutorialPage4HasItsOwnBody() {
-        Component line = Messages.tutorialPageBody(4);
+        Component line = TutorialMessages.tutorialPageBody(4);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.4.body");
         assertThat(argumentsOf(line)).isEmpty();
@@ -908,7 +908,7 @@ class MessagesTest {
 
     @Test
     void tutorialPage5HasItsOwnTitle() {
-        Component line = Messages.tutorialPageTitle(5);
+        Component line = TutorialMessages.tutorialPageTitle(5);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.5.title");
         assertThat(argumentsOf(line)).isEmpty();
@@ -916,7 +916,7 @@ class MessagesTest {
 
     @Test
     void tutorialPage5HasItsOwnBody() {
-        Component line = Messages.tutorialPageBody(5);
+        Component line = TutorialMessages.tutorialPageBody(5);
 
         assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.5.body");
         assertThat(argumentsOf(line)).isEmpty();
@@ -924,7 +924,7 @@ class MessagesTest {
 
     @Test
     void aProfileBestCarriesTheMapAndItsTime() {
-        Component line = Messages.statsProfileBest(Component.text("Ridge"), 23_456);
+        Component line = StatsMessages.statsProfileBest(Component.text("Ridge"), 23_456);
 
         assertThat(translatable(line).key()).isEqualTo("stats.profile.best");
         assertThat(argumentsOf(line)).containsExactly("Ridge", RaceTimeFormat.millis(23_456));
@@ -932,7 +932,7 @@ class MessagesTest {
 
     @Test
     void aLeaderboardEntryCarriesRankNameAndTime() {
-        Component line = Messages.statsLeaderboardEntry(1, "Ada", 23_456);
+        Component line = StatsMessages.statsLeaderboardEntry(1, "Ada", 23_456);
 
         assertThat(translatable(line).key()).isEqualTo("stats.leaderboard.entry");
         assertThat(argumentsOf(line)).containsExactly("1", "Ada", RaceTimeFormat.millis(23_456));
