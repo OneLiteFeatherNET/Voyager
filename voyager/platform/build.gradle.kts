@@ -36,7 +36,7 @@ dependencies {
     // keeping Gson off voyager-server's compile classpath means that rule cannot be broken there by
     // accident. Pinned inline for the same reason Minestom is above; 2.14.0 is the version
     // tools/trace-recorder and Paper 26.2 already agree on.
-    implementation("com.google.code.gson:gson:2.14.0")
+    implementation("com.google.code.gson:gson:2.15.0")
 
     // Server configuration (ADR-0036). platform.config.ConfigLoader is the one type that builds an avaje-config Configuration,
     // and its public surface names no avaje type, so no other module compiles against it. implementation keeps it off the
@@ -50,7 +50,7 @@ dependencies {
     // runtime metadata then says nothing about a library its code calls, and a consumer that got
     // Minestom from somewhere else would find out at the first log line. Acceptable only because
     // Minestom cannot run without slf4j at all, so no consumer of this module can be without it.
-    compileOnly("org.slf4j:slf4j-api:2.0.19")
+    compileOnly("org.slf4j:slf4j-api:2.0.20")
 
     // LuckPerms, behind the PermissionPolicy port (ADR-0024). Compile-only: the adapter is optional at runtime, and the
     // runtime jar comes from the composition roots. The loader is compile-only here as well, because LuckPermsBootstrap
