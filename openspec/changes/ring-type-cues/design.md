@@ -66,13 +66,17 @@ one place in `voyager-platform`, so a new look is one entry. `STANDARD` has no e
 through a `switch` without a `default`, so a new ring type fails to compile until the table says what it looks like.
 
 Decided by the game director on 2026-12-17 (Q1): the old server's table for the three cued types, no cue for `STANDARD`,
-and `BONUS` left out.
+and `BONUS` left out. Amended on 2026-12-30 (level B, after consulting the game designer): CHECKPOINT uses
+`HAPPY_VILLAGER`, not `COMPOSTER`. In the decompiled 26.2 client `COMPOSTER` lives only 3 to 7 ticks, so at the 6-tick
+refresh the cost rule of D4 requires it blinks. `HAPPY_VILLAGER` has the same particle class (`SuspendedTownParticle`), is
+green and lives at least 20 ticks. The designer's view: players separate the cues by colour at 60 blocks, and green is
+distinct from FLAME's orange, SNOWFLAKE's pale cyan and the white `END_ROD` racing line.
 
 | Type | Particle |
 |---|---|
 | BOOST | `FLAME` |
 | SLOW | `SNOWFLAKE` |
-| CHECKPOINT | `COMPOSTER` |
+| CHECKPOINT | `HAPPY_VILLAGER` |
 | STANDARD | no cue |
 
 The 16 points per ring stay (Q1). Points per ring is a level A value in the range 16 to 20; this change ships 16. 24 is out:
@@ -88,9 +92,9 @@ With 16 points that is a refresh of 6 ticks or more (16 x 20 / 6 = 53.3). The re
 life of the particle, so the outline shows no gap. If a particle's life forces a refresh shorter than the rule allows, the
 points per ring or the reach is lowered; the budget (D6) is never raised for it.
 
-The shortest lives of `FLAME`, `SNOWFLAKE` and `COMPOSTER` are not known to this change. The code PR reads them from decompiled
-vanilla (`voyager-vanilla-reference`, task 3.5) before it picks a refresh. Until they are read, 6 ticks is the value budgeted
-below. The long-distance and override-limiter flags are on, for the reason the line gives: a racer who cannot see the cue
+The shortest lives, read from the decompiled 26.2 client by PR #449 (task 3.5), are at least 12 ticks for `FLAME`, 18 for
+`SNOWFLAKE` and 20 for `HAPPY_VILLAGER`, so a 6-tick refresh with 16 points shows no gap. `COMPOSTER` lives 3 to 7 ticks and
+was dropped for that reason (D3). The long-distance and override-limiter flags are on, for the reason the line gives: a racer who cannot see the cue
 cannot use it (`GuideLineRenderer.java:93-104`).
 
 The old server's 20-tick interval is not kept: a particle that lives less than 20 ticks would show a gap.
@@ -114,10 +118,27 @@ racers on the 35-ring map. The line alone measured 15,083 in total and 1,700 for
 One cued ring costs `points x 20 / refresh` packets per second to a racer who has it in reach: 16 points at 6 ticks is 53 per
 second; at 4 ticks it is 80.
 
-Decided (Q2): the cue reach is 128 blocks (level A range 96 to 128), cued types only, passed rings hidden. Its estimate is
-213 for the worst racer and 1,547 in total, inside the reserve. The estimate below places sixteen racers at the centres of rings 0, 2, ..., 30 of `blue_and_red` and counts the rings whose
+Decided (Q2): the cue reach is 120 blocks (level A range 96 to 128), cued types only, passed rings hidden. The reach was 128
+until the implementation measured it: at 128 the line and the cues together sent the worst of sixteen racers on
+`blue_and_red` 2,006 packets per second, over the limit of 2,000. At boost speed (60 to 80 blocks per second) 120 blocks give
+1.5 to 2.0 seconds of sight (128 gave 1.6 to 2.1), enough for about 0.2 seconds of reaction and 0.8 seconds of planning.
+
+Measured by `RingCueBudgetTest` of PR #449 (`blue_and_red`, 16 racers, reach 120, packets per second):
+
+| Case | Worst racer | Total | Limit (worst / total) |
+|---|---|---|---|
+| Line alone | 1,793 | 16,324 | 2,000 / 30,000 |
+| Cues alone, one missed ring each | 193 | 1,651 | 300 / 14,900 |
+| Line and cues | 1,976 | 17,762 | 2,000 / 30,000 |
+| Line and cues, one missed ring each | 2,143 | 19,276 | 2,000 / 30,000 |
+
+The line alone is 1,793 for the worst racer, not the 1,700 assumed above, so the room left for one racer is about 200, not 300.
+The last row is over the per-racer limit and no test asserts it: it is a hand calculation on top of a measured line figure.
+The line alone already sends 1,960 in that case, so no reach in the range fixes it (Q6).
+
+The estimate below was made before the code and is kept as the cost of the alternatives. It places sixteen racers at the centres of rings 0, 2, ..., 30 of `blue_and_red` and counts the rings whose
 centre is within the reach of the racer's position, 16 points, 6-tick refresh. It is an estimate from centre distances
-(whole outlines are slightly nearer or farther); the code PR replaces it with the test of task 3.4.
+(whole outlines are slightly nearer or farther); the measured figures above replace it for the shipped choice.
 
 | Reach | Rings drawn | Passed rings | Total, 16 racers | Worst racer |
 |---|---|---|---|---|
@@ -140,10 +161,13 @@ Reading it:
   not fit; Q1 decided that STANDARD has no cue.
 - DUST particles refresh every 4 ticks and cost 1.5 times a 6-tick particle.
 
-The spec states the combined limit as a requirement. The shipped choice is the third row of the table (reach 128, hidden). The
-table stays as the cost of the other answers, should a later change reopen them. Task 3.4 asserts against the reserve
-(300 for the worst racer, 14,900 in total), not against the estimate 213, so a missed ring or a shorter refresh that stays
-inside the reserve does not fail the build, and one that leaves it does.
+The spec states the combined limit as a requirement. The shipped choice is reach 120 with passed rings hidden, between the
+third and fourth rows of the estimate. The table stays as the cost of the other answers, should a later change reopen them.
+Task 3.4 asserts the cues against the reserve (300 for the worst racer, 14,900 in total) and the line plus the cues against
+the limits, not against an estimate.
+
+A cue particle already sent keeps living in the client, up to about 5 seconds after its ring is passed: the server stops
+sending and the particles fade out. This linger is accepted (playtest hypothesis H1).
 
 ### D7. Layering and fitness
 
@@ -171,13 +195,17 @@ Taken after consulting the game designer and the red team.
 
 | ID | Question | Answer |
 |---|---|---|
-| Q1 | Look per type, STANDARD, point count | BOOST `FLAME`, SLOW `SNOWFLAKE`, CHECKPOINT `COMPOSTER`. STANDARD gets no cue. 16 points per ring (level A range 16 to 20; 24 breaks the 300 reserve). |
-| Q2 | Visibility distance | 128 blocks (level A range 96 to 128). |
+| Q1 | Look per type, STANDARD, point count | BOOST `FLAME`, SLOW `SNOWFLAKE`, CHECKPOINT `HAPPY_VILLAGER` (amended 2026-12-30, D3). STANDARD gets no cue. 16 points per ring (level A range 16 to 20; 24 breaks the 300 reserve). |
+| Q2 | Visibility distance | 120 blocks (level A range 96 to 128; amended 2026-12-30, D6). |
 | Q3 | Rings already passed | Hidden, no fade. A missed ring stays visible until passed. After a reset that lowers `passedCount` the cues follow the counter. |
 | Q4 | BONUS | Out of this change. A new type is a new mechanic and gets its own proposal. |
 
 The former Q5 (refresh capped at 6 ticks) is replaced by the cost rule in D4: no cap, a cost per ring, and the particle lives
 read in the code PR.
+
+**Amendments of 2026-12-30** (game director, level B, after consulting the game designer): the CHECKPOINT particle (D3) and
+the cue reach (D6), both found by the implementation in PR #449. The owner can veto them within 48 hours of the daily report
+that lists them (`docs/reference/decision-policy.md`).
 
 **Owner note.** Only `blue_and_red` has BOOST rings, so on the other three shipped maps a racer sees CHECKPOINT cues only.
 STANDARD cues and the 20-tick interval of the old server are not kept.
@@ -185,19 +213,22 @@ STANDARD cues and the 20-tick interval of the old server are not kept.
 **Playtest questions** (answered by a playtest, not by this change):
 
 - Can racers tell the three types apart at 60 blocks? If fewer than 80 per cent can, raise the points toward 20.
-- Is 128 blocks enough at boost speed? At 60 to 80 blocks per second it gives about 1.6 to 2 seconds of sight.
+- Is 120 blocks enough at boost speed? At 60 to 80 blocks per second it gives about 1.5 to 2.0 seconds of sight.
+- H1: On self-crossing maps, no player turns toward a ring they already passed. If this fails, the fix is a map-author rule
+  (no checkpoint within about 60 blocks of a later section of the line), not a particle change.
+- `SNOWFLAKE` falls, so SLOW outlines trail downwards. No shipped map has a SLOW ring yet; watch for it once one does.
 
 ## Open questions
 
 | ID | Question | Level | Who |
 |---|---|---|---|
-| Q6 | The budget limits (30,000 and 2,000) hold for line and cues together. If the playtest asks for more points or reach than the reserve allows, raising the limits is a cost question. | C | owner |
+| Q6 | Does the limit of 2,000 packets per second for one racer also hold for a racer with a missed ring (2,143 today, D6), or does the line get cheaper? Recommended: the line gets cheaper, in a separate change. Raising either limit, also for more points or reach after a playtest, is a cost question. | C | owner |
 | Q7 | Whether a racer may switch cues off in their own settings. Not asked for and out of scope; the line has no such switch either. | A | producer, if a player asks |
 
 ## Risks / Trade-offs
 
-- The cost estimate uses ring-centre distances and racers placed at the centres of even rings; a test with real outlines may land
-  10 to 15 per cent either way. Mitigation: task 3.4 asserts the reserve (300 for the worst racer, 14,900 in total) and fails the build if the cues push the line over.
+- The worst racer has little room: line and cues measure 1,976 of 2,000, and 2,143 with a missed ring (Q6). Mitigation: task
+  3.4 asserts the reserve (300 for the worst racer, 14,900 in total) and the combined limits, and fails the build if they break.
 - A cue of 16 points on a ring of radius 32 is sparse and may not read as a ring. Mitigation: the count is one constant, and the
   playtest question on telling the types apart at 60 blocks decides whether it rises toward 20.
 - Particles' client load: cue points are short-lived and few (at most about 16 per ring in reach), small next to the line's live
