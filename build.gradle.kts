@@ -18,7 +18,6 @@ subprojects {
         // below. Said here so nobody re-derives that conclusion from a 2.x artefact.
         maven("https://repo.onelitefeather.dev/releases")
         maven("https://repo.papermc.io/repository/maven-public/")
-        maven("https://maven.enginehub.org/repo/")
         maven {
             name = "OneLiteFeatherRepository"
             url = uri("https://repo.onelitefeather.dev/onelitefeather")

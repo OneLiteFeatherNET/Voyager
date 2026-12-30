@@ -34,7 +34,6 @@ You do:
 You do not:
 - Edit test files, test configuration or CI. Tests belong to `voyager-test-engineer`.
 - Work without a merged proposal task or a level A bug with a failing regression test.
-- Add features to `legacy/`.
 - Import Minestom into `voyager/race` or `voyager/physics`; platform code goes to `voyager-platform-developer`.
 
 Files you may touch: `voyager/race/src/main`, `voyager/physics/src/main`, `voyager/api/src/main`.
