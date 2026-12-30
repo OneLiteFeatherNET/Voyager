@@ -399,4 +399,542 @@ class MessagesTest {
         assertThat(translatable(Messages.resetSubtitle(OptionalInt.empty())).key())
                 .isEqualTo("voyager.reset.target.start");
     }
+
+    // ---------------------------------------------------------------------------------------
+    // Characterisation of the lines no other test pins
+    // ---------------------------------------------------------------------------------------
+
+    @Test
+    void aFinishedComputerRacerIsNamedAndTimed() {
+        Component line = Messages.computerRacerFinished(2, Duration.ofMillis(23_400));
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.com.racer.finished");
+        assertThat(argumentsOf(line)).containsExactly("@voyager.com.racer.name", "0:23.4");
+    }
+
+    @Test
+    void aComputerRacerIsNamedByItsNumber() {
+        Component line = Messages.computerRacerName(2);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.com.racer.name");
+        assertThat(argumentsOf(line)).containsExactly("2");
+    }
+
+    @Test
+    void theGoSubtitleHasItsOwnKey() {
+        Component line = Messages.goJump();
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.race.go.jump");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void theMapIntroSubtitleNamesTheAuthors() {
+        Component line = Messages.mapIntroSubtitle("Ada, Bo");
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.map.intro.authors");
+        assertThat(argumentsOf(line)).containsExactly("Ada, Bo");
+    }
+
+    @Test
+    void theLeaveItemIsNamed() {
+        Component line = Messages.leaveItemName();
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.lobby.item.leave");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void theLeaveItemHasALoreLine() {
+        Component line = Messages.leaveItemLore();
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.lobby.item.leave.lore");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void theTutorialItemIsNamed() {
+        Component line = Messages.tutorialItemName();
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.lobby.item.tutorial");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void theLeaveRefusalHasItsOwnKey() {
+        Component line = Messages.leaveRefused();
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.lobby.leave.refused");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void theBoardSaysHowManyMapsFollow() {
+        Component line = Messages.lobbyBoardMore(3);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.lobby.board.more");
+        assertThat(argumentsOf(line)).containsExactly("3");
+    }
+
+    @Test
+    void aBoardLineWithoutAuthorsCarriesPlaceAndMap() {
+        Component line = Messages.lobbyBoardMap(1, Component.text("Ridge"), null);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.lobby.board.map");
+        assertThat(argumentsOf(line)).containsExactly("1", "Ridge");
+    }
+
+    @Test
+    void aBoardLineWithAuthorsCarriesThemLast() {
+        Component line = Messages.lobbyBoardMap(1, Component.text("Ridge"), "Ada");
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.lobby.board.map.authors");
+        assertThat(argumentsOf(line)).containsExactly("1", "Ridge", "Ada");
+    }
+
+    @Test
+    void theHandoffDisconnectHasItsOwnKey() {
+        Component line = Messages.handoffDisconnect();
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.handoff.disconnect");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void anEqualPersonalBestHasItsOwnKey() {
+        Component line = Messages.personalBestEqual();
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.result.pb.equal");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void aFirstPersonalBestHasItsOwnKey() {
+        Component line = Messages.personalBestFirst();
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.result.pb.first");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void aNewPersonalBestCarriesTheDelta() {
+        Component line = Messages.personalBestNew(Duration.ofMillis(1_500));
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.result.pb.new");
+        assertThat(argumentsOf(line)).containsExactly("1.5");
+    }
+
+    @Test
+    void aSlowerFinishCarriesTheDelta() {
+        Component line = Messages.personalBestSlower(Duration.ofMillis(1_500));
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.result.pb.slower");
+        assertThat(argumentsOf(line)).containsExactly("1.5");
+    }
+
+    @Test
+    void aPlaceBehindCarriesPlaceFieldGapAndRival() {
+        Component line = Messages.placeBehind(2, 5, Duration.ofMillis(1_500), Component.text("Bo"));
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.result.place.behind");
+        assertThat(argumentsOf(line)).containsExactly("2", "5", "1.5", "Bo");
+    }
+
+    @Test
+    void aPlaceAheadCarriesPlaceFieldGapAndRival() {
+        Component line = Messages.placeAhead(1, 5, Duration.ofMillis(1_500), Component.text("Bo"));
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.result.place.ahead");
+        assertThat(argumentsOf(line)).containsExactly("1", "5", "1.5", "Bo");
+    }
+
+    @Test
+    void aLonePlaceCarriesPlaceAndField() {
+        Component line = Messages.placeAlone(1, 1);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.result.place.alone");
+        assertThat(argumentsOf(line)).containsExactly("1", "1");
+    }
+
+    @Test
+    void aMissingReloadPermissionHasItsOwnKey() {
+        Component line = Messages.reloadDenied();
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.command.reload.denied");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void aMissingPermissionHasItsOwnKey() {
+        Component line = Messages.commandDenied();
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.command.denied");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void aFailedReloadHasItsOwnKey() {
+        Component line = Messages.reloadFailed();
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.command.reload.failed");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void aPendingReloadHasItsOwnKey() {
+        Component line = Messages.reloadPending();
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.command.reload.pending");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void aRefusedReloadCarriesTheProblemCount() {
+        Component line = Messages.reloadRejected(4);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.command.reload.rejected");
+        assertThat(argumentsOf(line)).containsExactly("4");
+    }
+
+    @Test
+    void aReloadProblemCarriesItsLine() {
+        Component line = Messages.reloadProblem("maps/a.json: broken");
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.command.reload.problem");
+        assertThat(argumentsOf(line)).containsExactly("maps/a.json: broken");
+    }
+
+    @Test
+    void aReloadWarningCarriesItsLine() {
+        Component line = Messages.reloadWarning("restart needed");
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.command.reload.warning");
+        assertThat(argumentsOf(line)).containsExactly("restart needed");
+    }
+
+    @Test
+    void theWaitBarCountsDownToTheNextMap() {
+        Component line = Messages.waitBossBarNext(7);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.wait.bossbar.next");
+        assertThat(argumentsOf(line)).containsExactly("7");
+    }
+
+    @Test
+    void theWaitBarUsesTheSingularForOneRacer() {
+        Component line = Messages.waitBossBarWaiting(1);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.wait.bossbar.waiting.one");
+        assertThat(argumentsOf(line)).containsExactly("1");
+    }
+
+    @Test
+    void theWaitBarUsesThePluralForMoreRacers() {
+        Component line = Messages.waitBossBarWaiting(2);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.wait.bossbar.waiting.other");
+        assertThat(argumentsOf(line)).containsExactly("2");
+    }
+
+    @Test
+    void theStandingsSidebarHasATitle() {
+        Component line = Messages.waitStandingsTitle();
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.wait.sidebar.title");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void aStandingsFinisherCarriesPlaceNameTimeAndGap() {
+        Component line = Messages.waitStandingsFinisher(1, Component.text("Bo"), Duration.ofMillis(23_400), Duration.ZERO);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.wait.sidebar.finisher");
+        assertThat(argumentsOf(line)).containsExactly("1", "Bo", "0:23.4", "@voyager.wait.sidebar.gap");
+    }
+
+    @Test
+    void aStandingsRacingLineCarriesTheName() {
+        Component line = Messages.waitStandingsRacing(Component.text("Bo"));
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.wait.sidebar.racing");
+        assertThat(argumentsOf(line)).containsExactly("Bo");
+    }
+
+    @Test
+    void aStandingsDnfLineCarriesTheName() {
+        Component line = Messages.waitStandingsDnf(Component.text("Bo"));
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.wait.sidebar.dnf");
+        assertThat(argumentsOf(line)).containsExactly("Bo");
+    }
+
+    @Test
+    void theStandingsSidebarSaysHowManyAreNotListed() {
+        Component line = Messages.waitStandingsMore(3);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.wait.sidebar.more");
+        assertThat(argumentsOf(line)).containsExactly("3");
+    }
+
+    @Test
+    void theBoardTitleIsTheCupNameItself() {
+        Component cup = Component.text("Alpine");
+
+        assertThat(Messages.lobbyBoardTitle(cup)).isSameAs(cup);
+    }
+
+    @Test
+    void theHologramShowsTheMapNameItself() {
+        Component map = Component.text("Ridge");
+
+        assertThat(Messages.lobbyHologramName(map)).isSameAs(map);
+    }
+
+    @Test
+    void theTutorialBackButtonHasItsOwnKey() {
+        Component line = Messages.tutorialBack();
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.button.back");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void theTutorialNextButtonHasItsOwnKey() {
+        Component line = Messages.tutorialNext();
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.button.next");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void theTutorialCloseButtonHasItsOwnKey() {
+        Component line = Messages.tutorialClose();
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.button.close");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void theCupPageTitleNamesTheCup() {
+        Component line = Messages.tutorialCupTitle(Component.text("Alpine"));
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.6.title");
+        assertThat(argumentsOf(line)).containsExactly("Alpine");
+    }
+
+    @Test
+    void theCupPageBodyJoinsItsLinesWithNewlines() {
+        Component line = Messages.tutorialCupBody(List.of(Component.text("a"), Component.text("b")));
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.6.body");
+        assertThat(argumentsOf(line)).containsExactly("a\nb");
+    }
+
+    @Test
+    void theCupPageAuthorsLineNamesThem() {
+        Component line = Messages.tutorialCupAuthors("Ada");
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.6.authors");
+        assertThat(argumentsOf(line)).containsExactly("Ada");
+    }
+
+    @Test
+    void theProfileHeaderNamesThePlayer() {
+        Component line = Messages.statsProfileHeader("Ada");
+
+        assertThat(translatable(line).key()).isEqualTo("stats.profile.header");
+        assertThat(argumentsOf(line)).containsExactly("Ada");
+    }
+
+    @Test
+    void theProfileCountsCups() {
+        Component line = Messages.statsProfileCups(3);
+
+        assertThat(translatable(line).key()).isEqualTo("stats.profile.cups");
+        assertThat(argumentsOf(line)).containsExactly("3");
+    }
+
+    @Test
+    void theProfileCountsWins() {
+        Component line = Messages.statsProfileWins(2);
+
+        assertThat(translatable(line).key()).isEqualTo("stats.profile.wins");
+        assertThat(argumentsOf(line)).containsExactly("2");
+    }
+
+    @Test
+    void theProfileCountsMedalsFromDiamondToBronze() {
+        Component line = Messages.statsProfileMedals(1, 2, 3, 4);
+
+        assertThat(translatable(line).key()).isEqualTo("stats.profile.medals");
+        assertThat(argumentsOf(line)).containsExactly("1", "2", "3", "4");
+    }
+
+    @Test
+    void theProfileSplitsFlightTimeIntoHoursMinutesAndSeconds() {
+        Component line = Messages.statsProfileFlight(3_723_999);
+
+        assertThat(translatable(line).key()).isEqualTo("stats.profile.flight");
+        assertThat(argumentsOf(line)).containsExactly("1", "2", "3");
+    }
+
+    @Test
+    void anEmptyProfileNamesThePlayer() {
+        Component line = Messages.statsProfileNone("Ada");
+
+        assertThat(translatable(line).key()).isEqualTo("stats.profile.none");
+        assertThat(argumentsOf(line)).containsExactly("Ada");
+    }
+
+    @Test
+    void anUnknownPlayerIsNamed() {
+        Component line = Messages.statsUnknownPlayer("Ada");
+
+        assertThat(translatable(line).key()).isEqualTo("stats.unknown_player");
+        assertThat(argumentsOf(line)).containsExactly("Ada");
+    }
+
+    @Test
+    void theLeaderboardHeaderNamesTheMap() {
+        Component line = Messages.statsLeaderboardHeader(Component.text("Ridge"));
+
+        assertThat(translatable(line).key()).isEqualTo("stats.leaderboard.header");
+        assertThat(argumentsOf(line)).containsExactly("Ridge");
+    }
+
+    @Test
+    void anEmptyLeaderboardNamesTheMap() {
+        Component line = Messages.statsLeaderboardEmpty(Component.text("Ridge"));
+
+        assertThat(translatable(line).key()).isEqualTo("stats.leaderboard.empty");
+        assertThat(argumentsOf(line)).containsExactly("Ridge");
+    }
+
+    @Test
+    void anUnknownMapIsNamed() {
+        Component line = Messages.statsUnknownMap("ridge");
+
+        assertThat(translatable(line).key()).isEqualTo("stats.unknown_map");
+        assertThat(argumentsOf(line)).containsExactly("ridge");
+    }
+
+    @Test
+    void aServerWithoutStatisticsHasItsOwnKey() {
+        Component line = Messages.statsNotRecorded();
+
+        assertThat(translatable(line).key()).isEqualTo("stats.not_recorded");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void unavailableStatisticsHaveTheirOwnKey() {
+        Component line = Messages.statsUnavailable();
+
+        assertThat(translatable(line).key()).isEqualTo("stats.unavailable");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void theStatisticsUsageLineHasItsOwnKey() {
+        Component line = Messages.statsUsage();
+
+        assertThat(translatable(line).key()).isEqualTo("stats.usage");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void tutorialPage1HasItsOwnTitle() {
+        Component line = Messages.tutorialPageTitle(1);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.1.title");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void tutorialPage1HasItsOwnBody() {
+        Component line = Messages.tutorialPageBody(1);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.1.body");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void tutorialPage2HasItsOwnTitle() {
+        Component line = Messages.tutorialPageTitle(2);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.2.title");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void tutorialPage2HasItsOwnBody() {
+        Component line = Messages.tutorialPageBody(2);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.2.body");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void tutorialPage3HasItsOwnTitle() {
+        Component line = Messages.tutorialPageTitle(3);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.3.title");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void tutorialPage3HasItsOwnBody() {
+        Component line = Messages.tutorialPageBody(3);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.3.body");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void tutorialPage4HasItsOwnTitle() {
+        Component line = Messages.tutorialPageTitle(4);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.4.title");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void tutorialPage4HasItsOwnBody() {
+        Component line = Messages.tutorialPageBody(4);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.4.body");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void tutorialPage5HasItsOwnTitle() {
+        Component line = Messages.tutorialPageTitle(5);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.5.title");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void tutorialPage5HasItsOwnBody() {
+        Component line = Messages.tutorialPageBody(5);
+
+        assertThat(translatable(line).key()).isEqualTo("voyager.tutorial.page.5.body");
+        assertThat(argumentsOf(line)).isEmpty();
+    }
+
+    @Test
+    void aProfileBestCarriesTheMapAndItsTime() {
+        Component line = Messages.statsProfileBest(Component.text("Ridge"), 23_456);
+
+        assertThat(translatable(line).key()).isEqualTo("stats.profile.best");
+        assertThat(argumentsOf(line)).containsExactly("Ridge", RaceTimeFormat.millis(23_456));
+    }
+
+    @Test
+    void aLeaderboardEntryCarriesRankNameAndTime() {
+        Component line = Messages.statsLeaderboardEntry(1, "Ada", 23_456);
+
+        assertThat(translatable(line).key()).isEqualTo("stats.leaderboard.entry");
+        assertThat(argumentsOf(line)).containsExactly("1", "Ada", RaceTimeFormat.millis(23_456));
+    }
 }
