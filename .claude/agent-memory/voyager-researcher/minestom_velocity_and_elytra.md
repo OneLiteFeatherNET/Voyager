@@ -14,7 +14,7 @@ Entity.java field: `protected Vec velocity = Vec.ZERO; // Movement in block per 
 - `getVelocityPacket()` / `getVelocityForPacket()` internally divides by `ServerFlag.SERVER_TICKS_PER_SECOND` before sending `EntityVelocityPacket` (packet wire format is blocks/tick, per Minecraft protocol).
 - `movementTick()` divides velocity by `SERVER_TICKS_PER_SECOND` before calling `PhysicsUtils.simulateMovement(...)` (which works in blocks/tick).
 
-**Consequence for Voyager:** if Vector (voyager-math-physics) computes elytra per-tick deltas in blocks/tick (matching vanilla's samsartor formula), those values MUST be multiplied by 20 before being passed to `player.setVelocity(...)`, otherwise the player moves at 5% vanilla speed and drifts.
+**Consequence for Voyager:** if `voyager-gameplay-developer` computes elytra per-tick deltas in blocks/tick (matching vanilla's samsartor formula), those values MUST be multiplied by 20 before being passed to `player.setVelocity(...)`, otherwise the player moves at 5% vanilla speed and drifts.
 
 ## setVelocity always sends a packet
 ```java

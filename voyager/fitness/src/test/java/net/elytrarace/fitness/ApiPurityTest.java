@@ -59,6 +59,19 @@ class ApiPurityTest {
                     .because("voyager-api declares configuration types and never loads them")
                     .allowEmptyShould(false);
 
+    /**
+     * The API takes Adventure only for its {@code Key}, which names a map or a cup (ADR-0040). Text, components and
+     * MiniMessage belong to the platform's text layer, so an Adventure type of any other package is refused here.
+     */
+    @ArchTest
+    static final ArchRule apiUsesAdventureOnlyForKeys =
+            noClasses().that().resideInAPackage("net.elytrarace.voyager.api..")
+                    .should().dependOnClassesThat(JavaClass.Predicates.resideInAPackage("net.kyori..")
+                            .and(DescribedPredicate.not(JavaClass.Predicates.resideInAPackage("net.kyori.adventure.key.."))))
+                    .because("voyager-api names its catalogue entries with Adventure keys and nothing else from Adventure; "
+                            + "text is the platform's job")
+                    .allowEmptyShould(false);
+
     @ArchTest
     static final ArchRule physicsDoesNotDependOnMinestomOrItsWorldLoader =
             noClasses().that().resideInAPackage("net.elytrarace.voyager.physics..")
@@ -237,8 +250,8 @@ class ApiPurityTest {
                     .should().callMethodWhere(SET_VELOCITY_ON_A_MINESTOM_TYPE)
                     .because("normal elytra flight is client-authoritative and the server simulates "
                             + "silently alongside it; a velocity reaches Minestom only as a zero when a "
-                            + "map ends or a racer is reset, or for a ring BOOST/SLOW effect, and all of "
-                            + "them go through "
+                            + "map ends or a racer is reset, for a ring BOOST/SLOW effect, or for the "
+                            + "damped glide-out after a finish, and all of them go through "
                             + "net.elytrarace.voyager.platform.convert.VelocityExit. The firework "
                             + "boost is not among them: it spawns a real rocket entity and lets the "
                             + "client apply Vanilla's own impulse")

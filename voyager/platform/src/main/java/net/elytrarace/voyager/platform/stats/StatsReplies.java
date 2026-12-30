@@ -2,6 +2,8 @@ package net.elytrarace.voyager.platform.stats;
 
 import net.elytrarace.voyager.api.stats.LeaderboardEntry;
 import net.elytrarace.voyager.api.stats.PlayerProfile;
+import net.elytrarace.voyager.platform.catalog.CatalogSnapshot;
+import net.elytrarace.voyager.platform.text.DisplayName;
 import net.elytrarace.voyager.platform.text.Messages;
 import net.kyori.adventure.text.Component;
 
@@ -29,9 +31,10 @@ public final class StatsReplies {
      *
      * @param profile the player's profile, as the reader gives it
      * @param name    the name to show in the header
+     * @param catalog the catalogue the map names are read from; a map no longer in it is named by its plain key
      * @return the lines, never empty
      */
-    public static List<Component> profile(PlayerProfile profile, String name) {
+    public static List<Component> profile(PlayerProfile profile, String name, CatalogSnapshot catalog) {
         if (!hasRankedRecord(profile)) {
             return List.of(Messages.statsProfileNone(name));
         }
@@ -45,24 +48,32 @@ public final class StatsReplies {
         for (PlayerProfile.PersonalBest best : profile.personalBests()) {
             fastest.merge(best.mapKey(), best.bestTimeMillis(), Math::min);
         }
-        fastest.forEach((mapKey, millis) -> lines.add(Messages.statsProfileBest(mapKey, millis)));
+        fastest.forEach((mapKey, millis) -> lines.add(Messages.statsProfileBest(mapName(catalog, mapKey), millis)));
         return List.copyOf(lines);
+    }
+
+    /**
+     * The name a best-time line shows for a map: the catalogue's display name, or the plain key when the catalogue
+     * no longer holds the map, which happens when a stored time outlives its map file.
+     */
+    private static Component mapName(CatalogSnapshot catalog, String mapKey) {
+        return DisplayName.orPlainKey(catalog.mapByName(mapKey), mapKey);
     }
 
     /**
      * The leaderboard of one map: the entries as the reader gives them, which is fastest first, at most
      * {@link #LEADERBOARD_LENGTH} of them. A map with no entries gets one line saying it has no times yet.
      *
-     * @param mapKey  the map's name in its file
+     * @param mapName the map's coloured display name
      * @param entries the entries, fastest first
      * @return the lines, never empty
      */
-    public static List<Component> leaderboard(String mapKey, List<LeaderboardEntry> entries) {
+    public static List<Component> leaderboard(Component mapName, List<LeaderboardEntry> entries) {
         if (entries.isEmpty()) {
-            return List.of(Messages.statsLeaderboardEmpty(mapKey));
+            return List.of(Messages.statsLeaderboardEmpty(mapName));
         }
         List<Component> lines = new ArrayList<>();
-        lines.add(Messages.statsLeaderboardHeader(mapKey));
+        lines.add(Messages.statsLeaderboardHeader(mapName));
         entries.stream().limit(LEADERBOARD_LENGTH).forEach(entry -> lines.add(
                 Messages.statsLeaderboardEntry(entry.rank(), entry.name(), entry.bestTimeMillis())));
         return List.copyOf(lines);

@@ -9,6 +9,7 @@ import net.elytrarace.voyager.api.stats.StatsReader;
 import net.elytrarace.voyager.platform.catalog.CatalogHolder;
 import net.elytrarace.voyager.platform.stats.StatsRequests;
 import net.elytrarace.voyager.platform.convert.Vectors;
+import net.elytrarace.voyager.platform.handoff.CupRestart;
 import net.elytrarace.voyager.platform.handoff.HubHandoff;
 import net.elytrarace.voyager.platform.lobby.LobbyBoard;
 import net.elytrarace.voyager.platform.lobby.LobbyHologram;
@@ -23,6 +24,10 @@ import net.elytrarace.voyager.platform.permission.luckperms.LuckPermsBootstrap;
 import net.elytrarace.voyager.platform.permission.luckperms.LuckPermsPolicy;
 import net.elytrarace.voyager.platform.permission.luckperms.NetLuckPermsGateway;
 import net.elytrarace.voyager.platform.catalog.CatalogReloader;
+import net.elytrarace.voyager.platform.catalog.LoadedCatalog;
+import net.elytrarace.voyager.platform.rotation.CupRotationDriver;
+import net.elytrarace.voyager.platform.rotation.RotationPlan;
+import net.elytrarace.voyager.race.rotation.CupRotationStore;
 import net.elytrarace.voyager.platform.flight.FlightTracker;
 import net.elytrarace.voyager.platform.world.MapInstances;
 import net.elytrarace.voyager.platform.cup.MapTransition;
@@ -101,8 +106,18 @@ public final class ServerBeans {
      * identity.
      */
     @Bean
-    CatalogHolder catalogHolder(CatalogReloader reloader, @External ServerSettings settings) {
-        return new CatalogHolder(reloader.loadInitial(settings.dataPath(), settings.cupName()));
+    CatalogHolder catalogHolder(CatalogReloader reloader, @External ServerSettings settings, @External RotationPlan plan) {
+        return new CatalogHolder(reloader.loadInitial(settings.dataPath(), plan.boot()));
+    }
+
+    /**
+     * The cup rotation: the armed cup, the lobby's upcoming cup and the worlds in heap. Without a rotation it arms nothing and
+     * plays the holder's catalogue, as before.
+     */
+    @Bean
+    CupRotationDriver cupRotationDriver(CatalogHolder holder, MapInstances instances, @External CupRotationStore store,
+            @External RotationPlan plan, Clock clock) {
+        return new CupRotationDriver(holder, instances, store, clock, plan);
     }
 
     /**
@@ -111,8 +126,9 @@ public final class ServerBeans {
      */
     @Bean
     CatalogReloadService catalogReloadService(CatalogReloader reloader, CatalogHolder holder,
-            @External ServerSettings settings) {
-        return new CatalogReloadService(() -> reloader.reload(settings.dataPath(), settings.cupName()), holder,
+            @External ServerSettings settings, CupRotationDriver rotation) {
+        return new CatalogReloadService(
+                () -> reloader.reload(settings.dataPath(), rotation.armedName().or(settings::cupName)), holder,
                 Thread::startVirtualThread);
     }
 
@@ -149,16 +165,16 @@ public final class ServerBeans {
         return new LeaveCommand(room);
     }
 
-    /** The lobby tutorial book: five dialog pages, built once and shared by every racer. */
+    /** The lobby tutorial book: five fixed dialog pages, built once, and a sixth for the cup the room waits for. */
     @Bean
-    TutorialBook tutorialBook() {
-        return new TutorialBook();
+    TutorialBook tutorialBook(CupRotationDriver rotation) {
+        return new TutorialBook(rotation::upcoming);
     }
 
     /** {@code /stats}, built with the read queue the tick answers from. Registered by {@code VoyagerServer}, like {@code /race}. */
     @Bean
-    StatsCommand statsCommand(StatsReader reader, StatsRequests requests) {
-        return new StatsCommand(reader, requests);
+    StatsCommand statsCommand(CatalogHolder catalog, StatsReader reader, StatsRequests requests) {
+        return new StatsCommand(catalog, reader, requests);
     }
 
     /** {@code /leaderboard}, built with the catalogue it looks maps up in. Registered by {@code VoyagerServer}. */
@@ -177,20 +193,21 @@ public final class ServerBeans {
      * before a client can connect.
      */
     @Bean
-    WaitingRoom waitingRoom(CupSession session, Supplier<Collection<Player>> players, CatalogHolder catalog,
-            MapInstances instances, @External ServerSettings settings) {
+    WaitingRoom waitingRoom(CupSession session, Supplier<Collection<Player>> players, CupRotationDriver rotation,
+            MapInstances instances, @External ServerSettings settings, @External CupRestart restart) {
         LobbyTransition lobby = settings.lobby()
                 .map(definition -> new LobbyTransition(instances, definition))
                 .orElse(null);
         HubHandoff hub = HubHandoff.fromSlot((racer, reason) -> racer.kick(reason), LOGGER::warn);
         // The hologram stands in the lobby world, which the lobby transition has just loaded, so it is spawned here, once
         // at boot. It is an entity and not part of the world, so the lobby is never written with it.
+        LoadedCatalog upcoming = rotation.upcoming();
         LobbyHologram hologram = lobby == null ? null : LobbyHologram.spawnAt(
                 settings.lobbyHologram().map(at -> Vectors.toMinestom(at).asPos()), lobby.instance(),
-                LobbyBoard.of(catalog.current().cup(), catalog.current().snapshot())).orElse(null);
-        return new WaitingRoom(session, catalog, players, settings.minimumRacers(), settings.maximumRacers(), lobby,
+                LobbyBoard.of(upcoming.cup(), upcoming.snapshot())).orElse(null);
+        return new WaitingRoom(session, rotation, players, settings.minimumRacers(), settings.maximumRacers(), lobby,
                 hub, new LobbyHud(), new LobbySidebar(), hologram,
-                () -> instances.forWorld(catalog.current().rotation().getFirst().world()));
+                () -> instances.forWorld(rotation.upcoming().rotation().getFirst().world()), restart);
     }
 
     @Bean
@@ -205,7 +222,7 @@ public final class ServerBeans {
 
     @Bean
     MapTransition mapTransition(MapInstances instances, RaceRuns runs) {
-        return new MapTransition(instances, runs);
+        return new MapTransition(instances, runs, new SettledChunkLoader());
     }
 
     @Bean

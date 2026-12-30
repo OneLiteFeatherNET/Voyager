@@ -1,16 +1,19 @@
 package net.elytrarace.voyager.platform.lobby;
 
-import net.elytrarace.voyager.platform.catalog.CatalogHolder;
 import net.elytrarace.voyager.platform.catalog.LoadedCatalog;
 import net.elytrarace.voyager.platform.cup.CupSession;
+import net.elytrarace.voyager.platform.flight.ArrivalFacing;
 import net.elytrarace.voyager.platform.flight.Racers;
+import net.elytrarace.voyager.platform.handoff.CupRestart;
 import net.elytrarace.voyager.platform.handoff.HubHandoff;
 import net.elytrarace.voyager.platform.lobby.items.LobbyItems;
 import net.elytrarace.voyager.platform.lobby.sound.LobbyCountdownSounds;
+import net.elytrarace.voyager.platform.rotation.CupRotationDriver;
 import net.elytrarace.voyager.platform.text.Messages;
 import net.elytrarace.voyager.race.flow.StartGate;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
+import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.Player;
 import net.minestom.server.instance.Instance;
 
@@ -69,7 +72,7 @@ public final class WaitingRoom {
     private static final long NO_SECOND = -1L;
 
     private final CupSession session;
-    private final CatalogHolder catalog;
+    private final CupRotationDriver rotation;
     private final Supplier<Collection<Player>> players;
     private final int minimum;
     private final int maximum;
@@ -79,6 +82,8 @@ public final class WaitingRoom {
     private final LobbySidebar sidebar;
     private final @Nullable LobbyHologram hologram;
     private final Supplier<Instance> firstMapInstance;
+    /** The restart asked for once a finished cup has handed its racers away. Disabled unless the setting is on. */
+    private final CupRestart restart;
     /** The racers the room has handed to the hub. They stay connected until the move, so the room does not count them. */
     private final Set<UUID> handedOff = new HashSet<>();
     /** Joins that arrive close together, told as one line; the window is counted in {@link #gameTicks}. */
@@ -94,7 +99,7 @@ public final class WaitingRoom {
 
     /**
      * @param session the cup the room starts, cancels and aborts
-     * @param catalog the catalogue holder; the lobby names the cup it currently holds (a pending reload shows only once a round
+     * @param rotation the cup rotation; the lobby names the cup the next round plays (the holder's current cup when no rotation is
      *     promotes it, ADR-0033)
      * @param players everyone online, read on every tick
      * @param minimum how many racers a cup needs to start; at least one
@@ -109,9 +114,23 @@ public final class WaitingRoom {
      *     it, so the bar is shown there; it is read only in that case
      * @throws IllegalArgumentException if {@code minimum} or {@code maximum} is below one
      */
-    public WaitingRoom(CupSession session, CatalogHolder catalog, Supplier<Collection<Player>> players, int minimum,
+    public WaitingRoom(CupSession session, CupRotationDriver rotation, Supplier<Collection<Player>> players, int minimum,
             int maximum, @Nullable LobbyTransition lobby, HubHandoff hub, LobbyHud hud, LobbySidebar sidebar,
             @Nullable LobbyHologram hologram, Supplier<Instance> firstMapInstance) {
+        this(session, rotation, players, minimum, maximum, lobby, hub, hud, sidebar, hologram, firstMapInstance,
+                CupRestart.disabled());
+    }
+
+    /**
+     * The room with the restart after a finished cup ({@code VOYAGER_RESTART_AFTER_CUP}, {@link CupRestart}).
+     *
+     * @param restart the restart asked for once a finished cup has handed its racers away and armed the next cup;
+     *     {@link CupRestart#disabled()} when the setting is off
+     * @throws IllegalArgumentException if {@code minimum} or {@code maximum} is below one
+     */
+    public WaitingRoom(CupSession session, CupRotationDriver rotation, Supplier<Collection<Player>> players,
+            int minimum, int maximum, @Nullable LobbyTransition lobby, HubHandoff hub, LobbyHud hud, LobbySidebar sidebar,
+            @Nullable LobbyHologram hologram, Supplier<Instance> firstMapInstance, CupRestart restart) {
         if (minimum < 1) {
             throw new IllegalArgumentException("the minimum racer count must be at least 1, was %s".formatted(minimum));
         }
@@ -119,7 +138,7 @@ public final class WaitingRoom {
             throw new IllegalArgumentException("the maximum racer count must be at least 1, was %s".formatted(maximum));
         }
         this.session = session;
-        this.catalog = catalog;
+        this.rotation = rotation;
         this.players = players;
         this.minimum = minimum;
         this.maximum = maximum;
@@ -129,6 +148,7 @@ public final class WaitingRoom {
         this.sidebar = sidebar;
         this.hologram = hologram;
         this.firstMapInstance = firstMapInstance;
+        this.restart = restart;
     }
 
     /** How many racers a cup needs to start. */
@@ -166,6 +186,12 @@ public final class WaitingRoom {
      * @param racer the racer who joined
      */
     public void joined(Player racer) {
+        if (restart.requested()) {
+            // The service is about to end: the joiner goes to the hub at once, so they are not counted and no cup
+            // starts.
+            handOff(List.of(racer));
+            return;
+        }
         Collection<Player> online = racers();
         JoinBurst.Outcome outcome = joins.join(gameTicks, racer.getUsername());
         announceBurst(outcome.flushed(), online);
@@ -213,6 +239,14 @@ public final class WaitingRoom {
     }
 
     /**
+     * Where racers wait in {@link #waitingPlace()}: the lobby spawn when one is configured, otherwise the first
+     * map's spawn.
+     */
+    private Pos waitingSpot() {
+        return lobby != null ? lobby.spawn() : ArrivalFacing.at(rotation.upcoming().rotation().getFirst());
+    }
+
+    /**
      * A racer has left: their lobby bar is dropped with them.
      *
      * @param playerId the racer who disconnected
@@ -239,6 +273,7 @@ public final class WaitingRoom {
             advanceLinger();
         }
 
+        rotation.tick();
         Collection<Player> online = racers();
         int count = online.size();
         if (count > 0) {
@@ -260,7 +295,7 @@ public final class WaitingRoom {
                 racersSinceStart = count > 0;
             }
             case CANCEL_COUNTDOWN -> {
-                session.disarm();
+                session.disarm(waitingPlace(), waitingSpot());
                 online.forEach(racer -> racer.sendMessage(Messages.lobbyCancelled(count, minimum)));
             }
             case ABORT_CUP -> {
@@ -288,7 +323,11 @@ public final class WaitingRoom {
         lingerTicks++;
         if (lingerTicks == RESULTS_LINGER_TICKS) {
             lingerTicks = NO_RESULT;
+            String finished = session.cup().key().asString();
             handOff(racers());
+            rotation.armNext();
+            // After the hand-off and the arming, so the stop never runs ahead of the next cup being written (ADR-0047).
+            restart.request(finished, rotation.upcoming().cup().key().asString(), rotation.rotates());
         }
     }
 
@@ -348,8 +387,8 @@ public final class WaitingRoom {
      */
     private void announce(StartGate.Situation situation, Collection<Player> online, int count) {
         // Every lobby display reads this one board, so the sidebar and the hologram name the same cup.
-        LoadedCatalog current = catalog.current();
-        LobbyBoard board = LobbyBoard.of(current.cup(), current.snapshot());
+        LoadedCatalog upcoming = rotation.upcoming();
+        LobbyBoard board = LobbyBoard.of(upcoming.cup(), upcoming.snapshot());
         Instance waitingPlace = waitingPlace();
         // The countdown is held in whole seconds, so the sidebar's status line changes once a second and not every tick.
         LobbyStatus status = new LobbyStatus(count, maximum,
@@ -359,7 +398,8 @@ public final class WaitingRoom {
         Component actionBar = actionBar(situation, count);
         float fraction = status.countdown() == null ? 0.0f : countdownFraction();
         int level = status.countdown() == null ? 0 : (int) status.countdown().toSeconds();
-        boolean takeItems = situation == StartGate.Situation.COMMITTED || situation == StartGate.Situation.RUNNING;
+        // The items stay through the committed window and go on the GO tick, the first tick the situation is RUNNING.
+        boolean takeItems = situation == StartGate.Situation.RUNNING;
         for (Player racer : online) {
             sidebar.update(racer, waitingPlace, board, status, waiting);
             if (actionBar == null) {

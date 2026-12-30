@@ -63,7 +63,7 @@ public abstract class DraftEditor {
                 continue;
             }
             int position = rings.size();
-            rings.add(new Ring(position, ring.center(), ring.normal(), ring.radius(), ring.points(), ring.type()));
+            rings.add(new Ring(position, ring.center(), ring.normal(), ring.shape(), ring.points(), ring.type()));
         }
         return with(draft, rings, draft.spawn());
     }
@@ -75,6 +75,6 @@ public abstract class DraftEditor {
 
     private static MapDraft with(MapDraft draft, List<Ring> rings, Vec3 spawn) {
         return new MapDraft(draft.id(), draft.world(), spawn, rings, draft.referenceTimeSeconds(),
-                draft.boostConfig(), draft.guideLine(), draft.ringEffects());
+                draft.boostConfig(), draft.guideLine(), draft.ringEffects(), draft.displayName(), draft.authors());
     }
 }

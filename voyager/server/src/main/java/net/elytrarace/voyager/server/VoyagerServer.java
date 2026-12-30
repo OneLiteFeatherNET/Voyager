@@ -7,6 +7,7 @@ import net.elytrarace.voyager.api.permission.PermissionNode;
 import net.elytrarace.voyager.api.permission.PermissionPolicy;
 import net.elytrarace.voyager.api.race.MapDefinition;
 import net.elytrarace.voyager.platform.catalog.CatalogHolder;
+import net.elytrarace.voyager.platform.catalog.UnnamedEntries;
 import net.elytrarace.voyager.platform.text.VoyagerTranslator;
 import net.elytrarace.voyager.platform.world.MapInstances;
 import net.elytrarace.voyager.race.RaceCore;
@@ -25,11 +26,18 @@ import net.elytrarace.voyager.server.command.RaceCommand;
 import net.elytrarace.voyager.server.command.StatsCommand;
 import net.elytrarace.voyager.server.config.ConfigCheck;
 import net.elytrarace.voyager.server.config.PersistenceSettings;
+import net.elytrarace.voyager.server.config.RestartSettings;
 import net.elytrarace.voyager.server.config.ServerSettings;
 import net.elytrarace.voyager.server.inject.JoinArrival;
 import net.elytrarace.voyager.server.persistence.StatsBinding;
 import net.elytrarace.voyager.platform.cup.CupSession;
+import net.elytrarace.voyager.platform.handoff.CupRestart;
 import net.elytrarace.voyager.platform.lobby.WaitingRoom;
+import net.elytrarace.voyager.platform.rotation.CupRotationDriver;
+import net.elytrarace.voyager.platform.rotation.FileCupRotationStore;
+import net.elytrarace.voyager.platform.rotation.RotationPlan;
+import net.elytrarace.voyager.race.rotation.CupRotationStore;
+import net.elytrarace.voyager.server.config.CupRotationSettings;
 import net.elytrarace.voyager.platform.lobby.items.LobbyItems;
 import net.elytrarace.voyager.platform.text.Messages;
 import net.elytrarace.voyager.platform.tutorial.TutorialBook;
@@ -48,7 +56,9 @@ import net.minestom.server.event.player.PlayerCustomClickEvent;
 import net.minestom.server.event.player.PlayerSwapItemEvent;
 import net.minestom.server.event.player.AsyncPlayerConfigurationEvent;
 import net.minestom.server.event.player.PlayerDisconnectEvent;
+import net.minestom.server.event.player.PlayerMoveEvent;
 import net.minestom.server.event.player.PlayerSpawnEvent;
+import net.minestom.server.event.player.PlayerStartFlyingWithElytraEvent;
 import net.minestom.server.event.player.PlayerUseItemEvent;
 import net.minestom.server.instance.InstanceManager;
 import net.minestom.server.item.Material;
@@ -132,9 +142,10 @@ public final class VoyagerServer {
     private VoyagerServer() {
     }
 
-    /** Every key the configuration check reads: the server's settings and the database's. */
-    private static final List<String> CHECK_KEYS = Stream.concat(ServerSettings.KEYS.stream(),
-            PersistenceSettings.KEYS.stream()).toList();
+    /** Every key the configuration check reads: the server's settings, the database's and the forwarding secret's. */
+    private static final List<String> CHECK_KEYS = Stream.of(ServerSettings.KEYS.stream(),
+            PersistenceSettings.KEYS.stream(), ProxyForwardingSettings.KEYS.stream())
+            .flatMap(keys -> keys).toList();
 
     /** The property Minestom's {@code ServerFlag} reads, once, when that class first loads. */
     static final String AUTOMATIC_TRANSLATION_PROPERTY = "minestom.automatic-component-translation";
@@ -165,8 +176,20 @@ public final class VoyagerServer {
             return;
         }
         ServerSettings settings = ConfigCheck.settingsOf(args, properties);
+        CupRotationSettings rotation = CupRotationSettings.from(properties);
+        CupRotationStore store = rotation.stateFile().<CupRotationStore>map(FileCupRotationStore::new)
+                .orElse(CupRotationStore.NONE);
+        // The restart after each finished cup (ADR-0047). Off unless VOYAGER_RESTART_AFTER_CUP is true.
+        RestartSettings restartSettings = RestartSettings.from(properties);
+        CupRestart restart = restartSettings.afterCup()
+                ? CupRestart.after(store, rotation.stateFile().map(Object::toString).orElse("(no state file)"))
+                : CupRestart.disabled();
         LOGGER.info("Voyager (rebuild) — race model v{}, {}", RaceCore.MODEL_VERSION, settings.describe());
         ConfigCheck.comBootLine(settings).ifPresent(LOGGER::info);
+        if (restartSettings.afterCup()) {
+            LOGGER.info("Restart after each cup is on ({}): the service stops cleanly once a finished cup's racers "
+                    + "are with the hub", RestartSettings.PROPERTY);
+        }
         // The database settings are read once, here, and never refuse the start: each problem is one warning, and the server
         // runs with statistics off (owner decision Q1). Unset or off is one warning that no statistics are kept.
         PersistenceSettings persistence = PersistenceSettings.from(config);
@@ -210,11 +233,7 @@ public final class VoyagerServer {
         try {
             ProxyForwardingSettings forwarding = ProxyForwardingSettings.fromLoader(config);
             auth = VelocityAuth.of(forwarding);
-            if (auth == null) {
-                LOGGER.warn("No Velocity secret is set ({} or -D{}): the server runs in offline mode and player UUIDs are "
-                        + "not forwarded from a proxy. LuckPerms cannot find a proxied player's grants in that case.",
-                        ProxyForwardingSettings.ENVIRONMENT_NAME, ProxyForwardingSettings.PROPERTY_NAME);
-            }
+            logForwarding(forwarding);
         } catch (IllegalArgumentException exception) {
             LOGGER.error("Voyager refused to start: {}", exception.getMessage());
             System.exit(1);
@@ -239,11 +258,34 @@ public final class VoyagerServer {
         // Every problem that concerns the played cup, the maps or the worlds, at once, before the graph is
         // built: boot refuses with the whole report rather than the first problem the graph trips over. A
         // broken cup that is not played is not in it; the cup bean logs that one as a warning.
-        List<ConfigProblem> refusals = ConfigCheck.bootRefusals(settings, MinecraftServer.getInstanceManager(),
-                ConfigCheck.sourcesOf(config));
-        if (!refusals.isEmpty()) {
-            refuse(refusals);
-            return;
+        // With a rotation, every cup it names is checked here, one cup at a time, and the boot cup is chosen (the state
+        // file's cup when it is playable). A skipped cup is a warning; a refusal names every problem.
+        RotationPlan plan;
+        if (rotation.configured()) {
+            ConfigCheck.RotationBoot boot = ConfigCheck.rotationBoot(settings, rotation, store,
+                    MinecraftServer.getInstanceManager(), ConfigCheck.sourcesOf(config));
+            boot.problems().stream()
+                    .filter(problem -> problem.severity() == ConfigProblem.Severity.WARNING)
+                    .forEach(problem -> LOGGER.warn(problem.format()));
+            if (boot.plan().isEmpty()) {
+                refuse(boot.problems().stream()
+                        .filter(problem -> problem.severity() == ConfigProblem.Severity.ERROR)
+                        .toList());
+                return;
+            }
+            plan = boot.plan().get();
+            LOGGER.info("Cup rotation: %s; the first round plays %s".formatted(rotation.cups(), plan.boot().orElse("?")));
+        } else {
+            List<ConfigProblem> refusals = ConfigCheck.bootRefusals(settings, MinecraftServer.getInstanceManager(),
+                    ConfigCheck.sourcesOf(config));
+            if (!refusals.isEmpty()) {
+                refuse(refusals);
+                return;
+            }
+            plan = RotationPlan.single(settings.cupName());
+        }
+        for (String warning : plan.warnings()) {
+            LOGGER.warn(warning);
         }
 
         BeanScope graph;
@@ -251,7 +293,7 @@ public final class VoyagerServer {
             // Every singleton is built now, so a malformed map file, a duplicate definition or a cup
             // naming a map nothing provides is a refusal here rather than an exception on whichever
             // tick first asked for it.
-            graph = openGraph(settings, persistence);
+            graph = openGraph(settings, persistence, plan, store, restart);
         } catch (RuntimeException exception) {
             LOGGER.error("Voyager refused to start while building the object graph", exception);
             System.exit(1);
@@ -268,6 +310,10 @@ public final class VoyagerServer {
                     + "Set both to give them the lobby world (ADR-0029).")
                     .formatted(ServerSettings.LOBBY_WORLD_PROPERTY, ServerSettings.LOBBY_SPAWN_PROPERTY));
         }
+        // Once at boot: the played cup and its maps whose files give no display name are shown in title case.
+        for (String warning : UnnamedEntries.warnings(settings.dataPath(), catalog.current().cup())) {
+            LOGGER.warn(warning);
+        }
 
         try {
             openEveryWorld(catalog.current().rotation(), instances);
@@ -281,7 +327,8 @@ public final class VoyagerServer {
         // Every player is created with the permission pointer, through the one policy bean (ADR-0026, the CloudNet bridge
         // reads it). Installed before the port binds, so no connection can arrive as a plain Minestom player.
         MinecraftServer.getConnectionManager().setPlayerProvider(new VoyagerPlayerProvider(graph.get(PermissionPolicy.class)));
-        registerEvents(session, waitingRoom, settings, catalog, instances, graph.get(TutorialBook.class));
+        registerEvents(session, waitingRoom, settings, graph.get(CupRotationDriver.class), instances,
+                graph.get(TutorialBook.class));
         MinecraftServer.getCommandManager().register(graph.get(LeaveCommand.class));
         MinecraftServer.getCommandManager().register(graph.get(RaceCommand.class));
         // Open to every sender: a player looks up their own record or another player's, and the leaderboard is public.
@@ -291,18 +338,18 @@ public final class VoyagerServer {
         if (settings.devMode()) {
             LOGGER.warn("Dev mode: short lobby and results screen, and /race start and /race skip are registered");
         }
-        scheduleTick(pipeline, waitingRoom, session, graph.get(StatsRequests.class));
+        // The one clean shutdown: the stdin line `stop`, /stop and the restart after a cup all end here. The stop runs
+        // on a platform thread, because the reader's own thread is the one the stop closes.
+        ServiceShutdown shutdown = new ServiceShutdown(() -> {
+            MinecraftServer.stopCleanly();
+            System.exit(0);
+        }, runnable -> Thread.ofPlatform().name("voyager-shutdown").start(runnable));
+        scheduleTick(pipeline, waitingRoom, session, graph.get(StatsRequests.class), restart, shutdown);
         // The statistics threads start before the port binds, so a race that finishes on the first tick is written. A
         // database that was down at boot logs its one warning here, and is retried in the background from now on.
         StatsBinding statistics = graph.get(StatsBinding.class);
         statistics.bootWarning().ifPresent(warning -> LOGGER.warn(warning));
         statistics.start();
-        // The one clean shutdown: the stdin line `stop` and /stop both end here. The stop runs on a platform thread,
-        // because the reader's own thread is the one the stop closes.
-        ServiceShutdown shutdown = new ServiceShutdown(() -> {
-            MinecraftServer.stopCleanly();
-            System.exit(0);
-        }, runnable -> Thread.ofPlatform().name("voyager-shutdown").start(runnable));
         MinecraftServer.getCommandManager().register(new StopCommand(graph.get(PermissionPolicy.class), shutdown));
         // Built now so the shutdown task can stop it; started only once the server listens, because a command
         // typed before then would reach a server that is not yet able to take one.
@@ -319,6 +366,16 @@ public final class VoyagerServer {
     }
 
     /**
+     * Logs the WARN lines of the forwarding settings: the offline line when no secret is set, or the line that recommends the
+     * secret file when the secret comes from the system property (ADR-0048). No line carries the secret's value.
+     *
+     * @param forwarding the settings the server starts with
+     */
+    static void logForwarding(ProxyForwardingSettings forwarding) {
+        forwarding.warnings().forEach(line -> LOGGER.warn(line));
+    }
+
+    /**
      * The validate-and-exit run, returning its exit code: 0 for a configuration with no error, 1 for one with
      * any. The report goes to {@code out}, one line per problem.
      *
@@ -331,30 +388,37 @@ public final class VoyagerServer {
      */
     static int configCheck(String[] args, ConfigLoader config,
             Supplier<InstanceManager> instances, PrintStream out) {
-        return configCheck(args, config.view(CHECK_KEYS), ConfigCheck.sourcesOf(config), instances, out);
+        return configCheck(args, config.view(CHECK_KEYS), ConfigCheck.sourcesOf(config), config.environment(), instances, out);
     }
 
     /** {@link #configCheck(String[], ConfigLoader, Supplier, PrintStream)} over a map of values, labelled as properties. */
     static int configCheck(String[] args, Map<String, String> properties,
             Supplier<InstanceManager> instances, PrintStream out) {
-        return configCheck(args, properties, ConfigCheck.PROPERTY_SOURCE, instances, out);
+        return configCheck(args, properties, ConfigCheck.PROPERTY_SOURCE, Map.of(), instances, out);
     }
 
     /**
-     * The check's settings: the server's and the database's. The database warnings are printed with the report, and only
-     * the server's settings can refuse it, so a database problem does not change the exit code.
+     * The check's settings: the server's, the database's and the forwarding secret's. The database warnings and the forwarding
+     * problems are printed with the report. Only the server's settings and an unusable forwarding source can refuse it, so a
+     * database problem does not change the exit code, and a secret from the system property is a warning only.
      */
     private static int configCheck(String[] args, Map<String, String> properties, Function<String, String> sources,
-            Supplier<InstanceManager> instances, PrintStream out) {
+            Map<String, String> environment, Supplier<InstanceManager> instances, PrintStream out) {
         List<ConfigProblem> settingsProblems = ConfigCheck.settingsProblems(args, properties, sources);
-        List<ConfigProblem> persistence = ConfigCheck.persistenceProblems(properties, sources);
+        List<ConfigProblem> notes = new ArrayList<>(ConfigCheck.persistenceProblems(properties, sources));
+        notes.addAll(ConfigCheck.forwardingProblems(environment, properties, sources));
         if (!settingsProblems.isEmpty()) {
             List<ConfigProblem> all = new ArrayList<>(settingsProblems);
-            all.addAll(persistence);
+            all.addAll(notes);
             all.sort(ConfigProblem.ORDER);
             return ConfigCheck.report(all, out);
         }
-        return ConfigCheck.run(ConfigCheck.settingsOf(args, properties), instances.get(), out, sources, persistence);
+        ServerSettings settings = ConfigCheck.settingsOf(args, properties);
+        CupRotationSettings rotation = CupRotationSettings.from(properties);
+        if (rotation.configured()) {
+            return ConfigCheck.runRotation(settings, rotation, instances.get(), out, sources, notes);
+        }
+        return ConfigCheck.run(settings, instances.get(), out, sources, notes);
     }
 
     /** Initialises Minestom's registries, which the world loader needs, and returns the instance manager. */
@@ -394,10 +458,31 @@ public final class VoyagerServer {
      * building the graph, so a database that is down at boot is the binding's business and never a failure here.
      */
     static BeanScope openGraph(ServerSettings settings, PersistenceSettings persistence) {
+        return openGraph(settings, persistence, RotationPlan.single(settings.cupName()), CupRotationStore.NONE);
+    }
+
+    /**
+     * {@link #openGraph(ServerSettings, PersistenceSettings)} with the boot plan of the cup rotation and the store that keeps
+     * the armed cup. The plan is {@link RotationPlan#single} without a rotation.
+     */
+    static BeanScope openGraph(ServerSettings settings, PersistenceSettings persistence, RotationPlan plan,
+            CupRotationStore store) {
+        return openGraph(settings, persistence, plan, store, CupRestart.disabled());
+    }
+
+    /**
+     * {@link #openGraph(ServerSettings, PersistenceSettings, RotationPlan, CupRotationStore)} with the restart after each
+     * finished cup the room asks for. A server without the setting passes {@link CupRestart#disabled()}.
+     */
+    static BeanScope openGraph(ServerSettings settings, PersistenceSettings persistence, RotationPlan plan,
+            CupRotationStore store, CupRestart restart) {
         try {
             return BeanScope.builder()
                     .bean(ServerSettings.class, settings)
                     .bean(PersistenceSettings.class, persistence)
+                    .bean(RotationPlan.class, plan)
+                    .bean(CupRotationStore.class, store)
+                    .bean(CupRestart.class, restart)
                     .shutdownHook(false)
                     .build();
         } catch (RuntimeException exception) {
@@ -422,19 +507,18 @@ public final class VoyagerServer {
         for (MapDefinition map : rotation) {
             instances.forWorld(map.world());
             LOGGER.info("Opened world '{}' for map '{}' ({} rings, spawn {})",
-                    map.world(), map.name(), map.rings().size(), map.spawn());
+                    map.world(), map.key().asString(), map.rings().size(), map.spawn());
         }
     }
 
     private static void registerEvents(CupSession session, WaitingRoom waitingRoom, ServerSettings settings,
-            CatalogHolder catalog, MapInstances instances, TutorialBook tutorial) {
+            CupRotationDriver rotation, MapInstances instances, TutorialBook tutorial) {
         GlobalEventHandler events = MinecraftServer.getGlobalEventHandler();
 
         events.addListener(AsyncPlayerConfigurationEvent.class, event -> {
-            // A joining racer spawns in the lobby world when one is configured, and in the first map's world of the
-            // current catalogue when not. The current catalogue, not the boot one, so a reload that was promoted at a
-            // round start is the one a new joiner sees.
-            JoinArrival.Arrival arrival = JoinArrival.of(waitingRoom.lobby(), catalog.current().rotation().getFirst(),
+            // A joining racer spawns in the lobby world when one is configured, and in the first map's world of the cup the
+            // next round plays when not: the armed cup, so a racer never stands in a world the rotation has released.
+            JoinArrival.Arrival arrival = JoinArrival.of(waitingRoom.lobby(), rotation.upcoming().rotation().getFirst(),
                     instances);
             event.setSpawningInstance(arrival.instance());
             event.getPlayer().setRespawnPoint(arrival.position());
@@ -486,6 +570,10 @@ public final class VoyagerServer {
             LOGGER.info("{} left", event.getPlayer().getUsername());
         });
 
+        // A held racer's own move and glide are refused by the cup until GO (CupSession).
+        events.addListener(PlayerMoveEvent.class, session::keepHeldPosition);
+        events.addListener(PlayerStartFlyingWithElytraEvent.class, session::refuseGlide);
+
         if (settings.devMode()) {
             LOGGER.info("Join with a 26.2 client; the cup starts once {} racer(s) are online, and /race shows where it stands",
                     settings.minimumRacers());
@@ -501,7 +589,7 @@ public final class VoyagerServer {
      * {@code /race} afterwards can still be asked about left standing.
      */
     private static void scheduleTick(TickPipeline pipeline, WaitingRoom waitingRoom, CupSession session,
-            StatsRequests statistics) {
+            StatsRequests statistics, CupRestart restart, ServiceShutdown shutdown) {
         AtomicBoolean broken = new AtomicBoolean();
         MinecraftServer.getSchedulerManager().scheduleTask(() -> {
             if (broken.get()) {
@@ -511,6 +599,10 @@ public final class VoyagerServer {
                 pipeline.run();
                 // After the cup's own tick, inside the same guard: the room reads the cup as this tick left it.
                 waitingRoom.tick();
+                // The restart after a finished cup (ADR-0047): it drains the handed-off racers, then asks for the stop.
+                if (restart.tick(MinecraftServer.getConnectionManager().getOnlinePlayers().size())) {
+                    shutdown.request();
+                }
                 // Last: the statistics replies a read finished since the last tick. They never touch the cup.
                 statistics.tick();
             } catch (RuntimeException exception) {

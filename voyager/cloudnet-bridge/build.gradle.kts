@@ -17,8 +17,8 @@ dependencies {
     compileOnly(libs.minestom.extensions)
     compileOnly(libs.minestom.extensions.processor)
 
-    // Minestom comes from the aonyx-bom platform, the same BOM voyager-platform takes: mycelium-bom 1.8.9 manages
-    // net.minestom:minestom at 2026.10.07-26.2. Nothing here pins it, so the bridge cannot drift from the Minestom of the
+    // Minestom comes from the aonyx-bom platform, the same BOM voyager-platform takes: mycelium-bom manages
+    // net.minestom:minestom. Nothing here pins it, so the bridge cannot drift from the Minestom of the
     // server it loads into, which is the version CloudNet's bridge is built against as well.
     compileOnly(platform(libs.aonyx.bom))
     compileOnly("net.minestom:minestom")

@@ -24,8 +24,10 @@ import net.elytrarace.voyager.race.run.RaceRun;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.TranslatableComponent;
+import net.minestom.server.coordinate.ChunkRange;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.Player;
+import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.InstanceContainer;
 import net.minestom.server.instance.InstanceManager;
 import net.minestom.server.instance.block.Block;
@@ -92,9 +94,13 @@ class CupSessionCompetitorTest {
     private static final RaceTimings FIVE_TICK_RACE = new RaceTimings(
             Duration.ZERO, STEP.multipliedBy(5), Duration.ZERO, Duration.ZERO);
 
-    private static final CupDefinition CUP = new CupDefinition("grand_tour", List.of(MAP.name()), GameMode.RACE);
+    private static final CupDefinition CUP = new CupDefinition("grand_tour", List.of(MAP.key().asString()), GameMode.RACE);
 
     /** No lobby and a one-tick race, so a cup ends within a handful of explicit ticks. */
+    /** Two seconds of lobby, then five race ticks: a human placed during the lobby has time to be placed before GO. */
+    private static final RaceTimings PLACED_LOBBY_RACE = new RaceTimings(
+            STEP.multipliedBy(40), STEP.multipliedBy(5), Duration.ZERO, Duration.ZERO);
+
     private static final RaceTimings ONE_TICK_RACE = new RaceTimings(
             Duration.ZERO, STEP, Duration.ZERO, Duration.ZERO);
 
@@ -125,7 +131,7 @@ class CupSessionCompetitorTest {
         RaceRuns runs = new RaceRuns();
         CupSession session = openSession(env, runs, field, ONE_TICK_RACE);
 
-        session.mapStarted(0, MAP.name());
+        session.mapStarted(0, MAP.key().asString());
 
         assertThat(field.prepareCalls)
                 .as("the field is asked once, for the map that starts")
@@ -143,7 +149,7 @@ class CupSessionCompetitorTest {
         CupSession session = openSession(env, runs, field, ONE_TICK_RACE);
         RaceClock clock = new RaceClock(1, STEP);
 
-        session.mapStarted(0, MAP.name());
+        session.mapStarted(0, MAP.key().asString());
         session.raceTick(clock);
 
         RaceRun expected = RaceRun.atStart().advance(MAP, clock, flown, true, false);
@@ -161,7 +167,7 @@ class CupSessionCompetitorTest {
         RaceRuns runs = new RaceRuns();
         CupSession session = openSession(env, runs, field, ONE_TICK_RACE);
 
-        session.mapStarted(0, MAP.name());
+        session.mapStarted(0, MAP.key().asString());
         session.raceTick(new RaceClock(1, STEP));
 
         assertThat(runs.of(STRANGER))
@@ -209,7 +215,8 @@ class CupSessionCompetitorTest {
         TestConnection connection = env.createConnection();
         Player human = connection.connect(env.createFlatInstance(), new Pos(0, 41, 0));
         humans.add(human);
-        CupSession session = openSession(env, new RaceRuns(), field, FIVE_TICK_RACE, List.of(human));
+        // The human is placed on the map during the lobby, so the lobby is long enough for the placement to finish.
+        CupSession session = openSession(env, new RaceRuns(), field, PLACED_LOBBY_RACE, List.of(human));
         Collector<SystemChatPacket> chat = connection.trackIncoming(SystemChatPacket.class);
 
         session.start(true);
@@ -301,8 +308,16 @@ class CupSessionCompetitorTest {
             List<Player> humans) throws IOException {
         writeWorld(env);
         worlds = new MapInstances(env.process().instance(), tempDir.resolve("worlds"));
+        // A placement needs every chunk around the spawn present. The preload is done here, before the cup starts, so the
+        // placement does not depend on how long a real chunk load takes on its own thread.
+        Instance mapWorld = worlds.forWorld(WORLD);
+        for (Player human : humans) {
+            int viewDistance = Math.min(human.getSettings().viewDistance(), mapWorld.viewDistance()) + 1;
+            ChunkRange.chunksInRange(new Pos(SPAWN.x(), SPAWN.y(), SPAWN.z()), viewDistance,
+                    (chunkX, chunkZ) -> mapWorld.loadChunk(chunkX, chunkZ).join());
+        }
         LoadedCatalog catalog = new LoadedCatalog(
-                new CatalogSnapshot(Map.of(MAP.name(), MAP), Map.of(CUP.name(), CUP)), CUP, Instant.EPOCH);
+                new CatalogSnapshot(Map.of(MAP.key().asString(), MAP), Map.of(CUP.key().asString(), CUP)), CUP, Instant.EPOCH);
         CurrentMapBlocks blocks = new CurrentMapBlocks();
         FireworkBoostTracker boosts = new FireworkBoostTracker();
         FlightTickDriver flight = new FlightTickDriver(

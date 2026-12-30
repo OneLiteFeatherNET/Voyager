@@ -26,6 +26,7 @@ import net.elytrarace.voyager.platform.world.MapInstances;
 import net.elytrarace.voyager.platform.cup.MapTransition;
 import net.elytrarace.voyager.platform.cup.RaceRuns;
 import net.elytrarace.voyager.platform.stats.NoOpRaceRecorder;
+import net.elytrarace.voyager.platform.stats.NoPersonalBests;
 import net.elytrarace.voyager.server.inject.CupBeans;
 import net.elytrarace.voyager.race.flow.RaceTimings;
 import net.elytrarace.voyager.platform.cup.CompetitorField;
@@ -37,7 +38,9 @@ import net.elytrarace.voyager.platform.lobby.LobbyHud;
 import net.elytrarace.voyager.platform.lobby.LobbySidebar;
 import net.elytrarace.voyager.platform.lobby.LobbyTransition;
 import net.elytrarace.voyager.platform.lobby.WaitingRoom;
+import net.elytrarace.voyager.platform.rotation.CupRotationDriver;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
+import net.minestom.server.coordinate.ChunkRange;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.Player;
@@ -266,7 +269,7 @@ class CupSessionGoldenMasterTest {
     @Test
     void lobbyWorldStart(Env env) throws IOException {
         writeWorld(env, tempDir, LOBBY, LOBBY_SPAWN, LOBBY_FLOOR);
-        harness = Harness.open(env, tempDir);
+        harness = Harness.open(env, tempDir, Harness.bootCatalog(), TIMINGS, 0, true);
         harness.useLobby(new LobbyDefinition(LOBBY, LOBBY_SPAWN));
         harness.connectToLobby(ADA);
 
@@ -362,8 +365,8 @@ class CupSessionGoldenMasterTest {
             return;
         }
         Path written = tempDir.resolve(scenario + ".received.txt");
-        Files.writeString(Path.of("/tmp/claude-1000/-mnt-projects-oss-onelitefeather-Voyager/1ea74273-57cf-4a93-943d-208e59f8d7ec/scratchpad/" + scenario + ".DIAG2.txt"), received, StandardCharsets.UTF_8);
-        Files.writeString(written, received, StandardCharsets.UTF_8);        List<String> want = List.of(expected.split("\n"));
+        Files.writeString(written, received, StandardCharsets.UTF_8);
+        List<String> want = List.of(expected.split("\n"));
         List<String> got = List.of(received.split("\n"));
         int line = 0;
         while (line < want.size() && line < got.size() && want.get(line).equals(got.get(line))) {
@@ -429,7 +432,8 @@ class CupSessionGoldenMasterTest {
         /** The racers the room handed to the hub, in order. */
         private final List<UUID> handedToHub = new ArrayList<>();
 
-        private Harness(Env env, MapInstances worlds, LoadedCatalog catalog, RaceTimings timings, int comGrid) {
+        private Harness(Env env, MapInstances worlds, LoadedCatalog catalog, RaceTimings timings, int comGrid,
+                boolean lobbyWorld) {
             this.env = env;
             this.worlds = worlds;
             this.comGrid = comGrid;
@@ -444,7 +448,8 @@ class CupSessionGoldenMasterTest {
                     : new ComField(() -> field, comGrid, ComDifficulty.MEDIUM,
                             Clock.fixed(Instant.ofEpochMilli(COM_ROUND_MILLIS), ZoneOffset.UTC), worlds::forWorld);
             this.session = new CupSession(holder, worlds, transition, runs, flight, blocks, boosts, timings, STEP,
-                    () -> field, new NoOpRaceRecorder(), Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), competitors);
+                    () -> field, new NoOpRaceRecorder(), Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), competitors,
+                    new NoPersonalBests(), lobbyWorld);
             this.pipeline = new CupBeans().tickPipeline(session, boosts);
         }
 
@@ -459,10 +464,19 @@ class CupSessionGoldenMasterTest {
         /** Opens a cup whose grid holds {@code comGrid} racers, humans included; zero means no computer racers. */
         static Harness open(Env env, Path tempDir, LoadedCatalog catalog, RaceTimings timings, int comGrid)
                 throws IOException {
+            return open(env, tempDir, catalog, timings, comGrid, false);
+        }
+
+        /**
+         * Opens a cup whose racers wait in a lobby world when {@code lobbyWorld} is set, as the composition root sets the
+         * session when a lobby is configured.
+         */
+        static Harness open(Env env, Path tempDir, LoadedCatalog catalog, RaceTimings timings, int comGrid,
+                boolean lobbyWorld) throws IOException {
             writeWorld(env, tempDir, RIDGE, RIDGE_SPAWN, RIDGE_FLOOR);
             writeWorld(env, tempDir, DUNE, DUNE_SPAWN, DUNE_FLOOR);
             MapInstances instances = new MapInstances(env.process().instance(), tempDir.resolve("worlds"));
-            return new Harness(env, instances, catalog, timings, comGrid);
+            return new Harness(env, instances, catalog, timings, comGrid, lobbyWorld);
         }
 
         /** Connects a racer on the spawn of {@code map}, prepared as the join handler prepares one. */
@@ -480,7 +494,7 @@ class CupSessionGoldenMasterTest {
                     message -> {
                         throw new AssertionError("no refused handoff was expected, but got: " + message);
                     });
-            room = new WaitingRoom(session, holder, () -> field, 1, 16, lobby, hub, new LobbyHud(),
+            room = new WaitingRoom(session, CupRotationDriver.single(holder), () -> field, 1, 16, lobby, hub, new LobbyHud(),
                     new LobbySidebar(), null, () -> worlds.forWorld(RIDGE));
         }
 
@@ -493,12 +507,28 @@ class CupSessionGoldenMasterTest {
             return lobby.instance();
         }
 
-        private void seat(String name, Instance instance, Pos spawn) {
+        /** Loads every chunk within {@code viewDistance} of {@code spawn}, as the preload of a placement would have them. */
+    private static void preloadAround(Instance world, Vec3 spawn, int viewDistance) {
+        preloadAround(world, new Pos(spawn.x(), spawn.y(), spawn.z()), viewDistance);
+    }
+
+    /** As {@link #preloadAround(Instance, Vec3, int)}, from a position. */
+    private static void preloadAround(Instance world, Pos spawn, int viewDistance) {
+        ChunkRange.chunksInRange(spawn, viewDistance, (chunkX, chunkZ) -> world.loadChunk(chunkX, chunkZ).join());
+    }
+
+    private void seat(String name, Instance instance, Pos spawn) {
             instance.loadChunk(spawn.chunkX(), spawn.chunkZ()).join();
             TestConnection connection = env.createConnection(new GameProfile(
                     UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name));
             Player racer = connection.connect(instance, spawn);
             Racers.prepare(racer);
+            // Production preloads the chunks around each spawn during the wait, so a racer is placed before GO. The harness
+            // has the same chunks present up front, so placements finish within the transcript's ticks.
+            // A placement into another world uses the smaller of the racer's setting and that world's view distance, plus one.
+            int viewDistance = Math.min(racer.getSettings().viewDistance(), worlds.forWorld(RIDGE).viewDistance()) + 1;
+            preloadAround(worlds.forWorld(RIDGE), RIDGE_SPAWN, viewDistance);
+            preloadAround(worlds.forWorld(DUNE), DUNE_SPAWN, viewDistance);
             connections.put(name, connection);
             racers.put(name, racer);
             field.add(racer);
@@ -615,13 +645,13 @@ class CupSessionGoldenMasterTest {
         }
 
         private static LoadedCatalog comCatalog() {
-            return new LoadedCatalog(new CatalogSnapshot(Map.of(COM_RIDGE_RUN.name(), COM_RIDGE_RUN, DUNE_RUN.name(), DUNE_RUN),
-                    Map.of(COM_CUP.name(), COM_CUP)), COM_CUP, Instant.EPOCH);
+            return new LoadedCatalog(new CatalogSnapshot(Map.of(COM_RIDGE_RUN.key().asString(), COM_RIDGE_RUN, DUNE_RUN.key().asString(), DUNE_RUN),
+                    Map.of(COM_CUP.key().asString(), COM_CUP)), COM_CUP, Instant.EPOCH);
         }
 
         private static LoadedCatalog checkpointCatalog() {
-            return new LoadedCatalog(new CatalogSnapshot(Map.of(CHECKPOINT_RUN.name(), CHECKPOINT_RUN),
-                    Map.of(CHECKPOINT_CUP.name(), CHECKPOINT_CUP)), CHECKPOINT_CUP, Instant.EPOCH);
+            return new LoadedCatalog(new CatalogSnapshot(Map.of(CHECKPOINT_RUN.key().asString(), CHECKPOINT_RUN),
+                    Map.of(CHECKPOINT_CUP.key().asString(), CHECKPOINT_CUP)), CHECKPOINT_CUP, Instant.EPOCH);
         }
 
         private static LoadedCatalog restartedCatalog() {
@@ -629,7 +659,7 @@ class CupSessionGoldenMasterTest {
         }
 
         private static CatalogSnapshot snapshot(CupDefinition cup) {
-            return new CatalogSnapshot(Map.of("ridge-run", RIDGE_RUN, "dune-run", DUNE_RUN), Map.of(cup.name(), cup));
+            return new CatalogSnapshot(Map.of("ridge-run", RIDGE_RUN, "dune-run", DUNE_RUN), Map.of(cup.key().asString(), cup));
         }
     }
 

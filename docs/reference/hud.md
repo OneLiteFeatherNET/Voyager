@@ -143,6 +143,27 @@ The cue, in the tick the skip is detected (`RaceHud.missedRing`):
 
 There is no proximity cue. A near miss needs a distance test against the ring plane that the course data does not yet provide.
 
+## Finish, wait and freeze
+
+A racer's flight over one map ends in four steps, each with its own cue. The constants are in `RaceFeedback` and `Racers`,
+and the timing is in the tick, not in a scheduler.
+
+- **Finish.** A racer who passes the last ring sees one firework burst at the ring, and hears the finish sound once:
+  `entity.firework_rocket.blast` at pitch 1.0 and volume 0.9, from `RaceFeedback.finish`. It is not the countdown beat, the
+  ring bell or the lobby chime.
+- **Glide-out.** For 2.5 seconds (50 ticks) the racer keeps flying, and the server damps the speed to a quarter of what it
+  was on the finish tick. The speed never reaches zero during the glide and the direction is kept. A racer still in the air
+  when the map's time runs out gets the same glide-out. A racer who is not flying gets none.
+- **Hold and wait.** After its glide-out the racer's elytra is off and the racer is held where the glide ended. A racer who
+  is not flying when the map ends is stood down at once. The next map's chunks load in the background, so no tick waits for
+  them, and the racer is placed on the next map's spawn as soon as they are there. The wait before the next map is when
+  this happens, not the three seconds before GO.
+- **Freeze.** From placement until GO the racer stands at the next map's spawn, facing its first ring, without gliding. A
+  racer who moves more than a tenth of a block from the spawn is returned to it with no velocity, and a jump and deploy
+  before GO does not lift them off it. GO releases the racer with no velocity and no glide, as before (ADR-0028).
+
+The race's own feedback is not changed: the ring cues, the missed ring and the reset run as described above.
+
 ## Results and joins
 
 - The map result: the breakdown is in chat. The title is the medal word. The subtitle is the next goal in seconds, for example `0.8 s faster for Gold`, and it is omitted for Diamond. A DNF's subtitle is `23 of 35 rings`.
@@ -169,9 +190,33 @@ This contrasts with `FireworkBoostComponent`, which is written from both the Net
 | `showRingPassed` | `RingCollisionSystem.process` | When a passthrough is detected on a ring |
 | `cleanup` | `GameOrchestrator.restartGame`, `GameOrchestrator.cleanup` | Before removing a player entity, and when the orchestrator tears down |
 
+## Between maps: the count, the standings and the place
+
+From the end of a map until the next map's GO, every human racer sees the boss bar counting down to that GO. It reads
+`Next map in 28 s` (`Nächste Map in 28 s`), where the number is the whole seconds left, rounded up, and the bar fills as the
+wait passes. The bar is the same one the race uses, so the race takes it over at GO. Before the first map and after the last
+there is no countdown; after the last map the cup's end screen takes over.
+
+A racer who is already placed on the next map while others still race the one before it sees `Waiting for <n> racers`
+(`Warte auf <n> Racer`) instead, and the count replaces it when the map ends. The start countdown keeps its digits, title
+and beat in the last three seconds: the boss bar carries the count there and adds no title and no sound.
+
+The standings sidebar shows the racers who played the map, computer racers included: finishers by time with the gap to the
+leader (`+0.0 s` for the leader), then the racers still racing, marked `racing`, then the racers who did not finish, marked
+`DNF`. It holds at most fifteen lines; when there are more racers, its last line reads `+ <n> more`. It is recomputed while
+the wait runs and removed at the next GO. It is not the lobby sidebar, which is shown only while the room waits.
+
+The place line is one chat line after the points breakdown, for each human finisher: `Place <n> of <m> · +<s> s behind <name>`,
+or `<s> s ahead of <name>` for first place. `<m>` counts every racer who started the map, computer racers and racers who did
+not finish included; a racer who did not finish has no place line, only the did-not-finish line. The personal best clause
+follows the place: `New best! −<s> s`, `+<s> s to your best`, `Equal to your best`, or `New best!` on a first run. It is
+shown only in a ranked cup with statistics on, and only when the stored best came back within two seconds of the GO; with
+statistics off no line says anything about a best.
+
 ## Lobby displays
 
-The rebuild's lobby shows the cup that waiting racers are about to play. The sidebar and the hologram read one board,
+The rebuild's lobby shows the cup that waiting racers are about to play. With a cup rotation (`VOYAGER_CUP_ROTATION`) that is the
+armed cup, which changes once the previous cup's results have lingered and its racers have been handed to the hub. The sidebar and the hologram read one board,
 `LobbyBoard`, so they always name the same cup and the same maps in play order (`platform/lobby`, ADR-0033). Every lobby line
 is a translation key, rendered in the racer's language, except the cup and map names, which are data.
 
@@ -179,12 +224,12 @@ is a translation key, rendered in the racer's language, except the cup and map n
 |---|---|---|
 | Action bar | The room is waiting, or counting down, and the racer stands in the place racers wait. Cleared at `RUNNING`. | `Need <n> more players to start` (`Need 1 more player to start` for one), then `Start in <n> s` during the countdown. |
 | Experience bar | During the countdown. | The level is the whole seconds left; the bar is the fraction of the lobby that is left. Cleared on cancel and on leaving the lobby. |
-| Sidebar | The room is waiting and the racer stands in the place racers wait: the lobby instance, or the first map with no lobby. Hidden at `RUNNING` and when the racer enters a map. | The cup's name as the title; `Racers <online>/<maximum>`; the maps as `<n>. <map>`, ten lines at most, a longer cup showing nine and `+<n> more`; `waiting` or `starts in <n> s`; the footer `Elytra Race`. No score numbers. |
+| Sidebar | The room is waiting and the racer stands in the place racers wait: the lobby instance, or the first map with no lobby. Hidden at `RUNNING` and when the racer enters a map. | The cup's coloured name as the title; `Racers <online>/<maximum>`; the maps as `<n>. <map> · by <author>`, ten lines at most, a longer cup showing nine and `+<n> more`, an author dropped when the line would pass forty characters; `waiting` or `starts in <n> s` as the last line. No footer and no score numbers. |
 | Hologram | `VOYAGER_LOBBY_HOLOGRAM` names a position and a lobby world is set. One text display, spawned at boot, never saved with the lobby. | The cup's name, then the first ten map names. No translated line, because one entity is shared by every racer. |
 
 The lobby has no boss bar. A waiting racer holds a leave door (slot 8, `/leave` and `/hub` do the same) and a tutorial book
-(slot 1). The items are given while the room waits and taken before the racer enters the first map. A right click on the book
-opens the tutorial, five dialog pages with Back, Next and Close (ADR-0039).
+(slot 1). The items are given while the room waits and stay in the racer's hotbar through the committed window; they are taken on the GO tick, the first tick the race runs. A full lobby that shortens the countdown plays the note-block chime once. A right click on the book
+opens the tutorial: five explanatory dialog pages, and a sixth, "Next cup", that names the cup the next round plays and its maps. Each page has Back, Next and Close (ADR-0039).
 
 The cup shown is the cup the catalogue currently holds. A reload that is pending does not change it until a round starts and
 promotes it. A countdown keeps the cup it began with.
@@ -192,5 +237,4 @@ promotes it. A countdown keeps the cup it began with.
 ## Related topics
 
 - [ADR-0002: Move HUD state into an ECS component](../decisions/0002-hud-as-ecs-component.md)
-- [Register an ECS system](../guides/how-to-register-an-ecs-system.md)
 - [Firework boost system](firework-boost.md)

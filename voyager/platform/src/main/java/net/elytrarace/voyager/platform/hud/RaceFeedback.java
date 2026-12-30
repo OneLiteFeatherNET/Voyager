@@ -1,12 +1,18 @@
 package net.elytrarace.voyager.platform.hud;
 
+import org.jetbrains.annotations.Nullable;
+import net.elytrarace.voyager.api.math.Vec3;
 import net.elytrarace.voyager.api.race.MedalTier;
+import net.elytrarace.voyager.platform.convert.Vectors;
 import net.elytrarace.voyager.platform.text.Messages;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
+import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Player;
+import net.minestom.server.network.packet.server.play.ParticlePacket;
+import net.minestom.server.particle.Particle;
 
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
@@ -54,6 +60,12 @@ public abstract class RaceFeedback {
     private static final Key RESET_CHIME = Key.key("block.note_block.chime");
     private static final Key DNF_BIT = Key.key("block.note_block.bit");
     private static final Key MISSED_RING = Key.key("block.note_block.didgeridoo");
+    private static final Key FINISH_BLAST = Key.key("entity.firework_rocket.blast");
+
+    /** The finish burst: a spread of a block, a fast spray, and forty particles from one packet. */
+    private static final Vec FINISH_BURST_SPREAD = Vectors.toMinestom(new Vec3(1.0, 1.0, 1.0));
+    private static final float FINISH_BURST_SPEED = 0.2f;
+    private static final int FINISH_BURST_COUNT = 40;
 
     /**
      * The bottom of the ring ladder and how far it climbs.
@@ -156,6 +168,20 @@ public abstract class RaceFeedback {
             case 2 -> 1.2f;
             default -> 1.4f;
         };
+    }
+
+    /**
+     * A racer has passed the last ring of a map: one firework burst at the finish ring, and the finish sound, once.
+     *
+     * <p>The burst is one particle packet, so it is one burst for the one racer it is sent to. The sound is a firework's
+     * blast, which is none of the countdown beat, the ring bell or the lobby chime.
+     *
+     * @param finishRing the centre of the last ring, where the burst is shown
+     */
+    public static void finish(Player racer, Vec3 finishRing) {
+        racer.sendPacket(new ParticlePacket(Particle.FIREWORK, true, true, Vectors.toMinestom(finishRing),
+                FINISH_BURST_SPREAD, FINISH_BURST_SPEED, FINISH_BURST_COUNT));
+        racer.playSound(Sound.sound(FINISH_BLAST, SOURCE, 0.9f, 1.0f));
     }
 
     /**
@@ -264,11 +290,41 @@ public abstract class RaceFeedback {
     }
 
     /** The cup's result: the longest title in the game, because it is the biggest moment in a session. */
-    public static void cupResult(Player racer, Component subtitle) {
+    /**
+     * A racer's place when the cup ends: the title for the place and the points under it, with the sound that fits the
+     * place. The title fades in for half a second, stays four seconds and fades out in a third of a second, so it is off
+     * the screen by six seconds.
+     */
+    public static void placement(Player racer, int place, Component title, Component subtitle) {
         racer.showTitle(Title.title(
-                Messages.cupTitle(),
+                title,
                 subtitle,
                 Title.Times.times(TICK.multipliedBy(10), TICK.multipliedBy(80), TICK.multipliedBy(20))));
-        racer.playSound(Sound.sound(CHALLENGE_COMPLETE, SOURCE, 1.0f, 1.0f));
+        racer.playSound(placeSound(place));
+    }
+
+    /**
+     * The sound of a place: a fanfare for first, a shorter one for second and third, and a soft chime for every other place.
+     */
+    @Contract(pure = true)
+    public static Sound placeSound(int place) {
+        return switch (place) {
+            case 1 -> Sound.sound(CHALLENGE_COMPLETE, SOURCE, 1.0f, 1.0f);
+            case 2, 3 -> Sound.sound(LEVEL_UP, SOURCE, 0.9f, 1.1f);
+            default -> Sound.sound(RESET_CHIME, SOURCE, 0.7f, 1.0f);
+        };
+    }
+
+    /**
+     * The intro title of a map: its coloured name, with the authors under it when it has any. It fades in for 10 ticks,
+     * stays for 60 and fades out in 20, so it is 90 ticks long and the countdown digits follow it.
+     *
+     * @param subtitle the authors line, or {@code null} for a map with no authors
+     */
+    public static void mapIntro(Player racer, Component name, @Nullable Component subtitle) {
+        racer.showTitle(Title.title(
+                name,
+                subtitle == null ? Component.empty() : subtitle,
+                Title.Times.times(TICK.multipliedBy(10), TICK.multipliedBy(60), TICK.multipliedBy(20))));
     }
 }

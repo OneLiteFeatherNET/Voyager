@@ -1,5 +1,6 @@
 package net.elytrarace.voyager.server.command;
 
+import net.elytrarace.voyager.platform.text.DisplayName;
 import net.elytrarace.voyager.api.race.GameMode;
 import net.elytrarace.voyager.api.race.MapDefinition;
 import net.elytrarace.voyager.api.stats.StatsReader;
@@ -53,7 +54,7 @@ public final class LeaderboardCommand extends Command {
         String layout = LayoutVersion.of(map);
         // Ranked mode only: practice runs are kept, but a leaderboard lists races.
         requests.ask(line -> sender.sendMessage(line),
-                () -> reader.topTimes(map.name(), layout, GameMode.RACE, StatsReplies.LEADERBOARD_LENGTH),
-                entries -> StatsReplies.leaderboard(map.name(), entries));
+                () -> reader.topTimes(map.key().asString(), layout, GameMode.RACE, StatsReplies.LEADERBOARD_LENGTH),
+                entries -> StatsReplies.leaderboard(DisplayName.component(map.key(), map.displayName()), entries));
     }
 }

@@ -18,6 +18,10 @@ import net.elytrarace.voyager.platform.cup.TickStep;
 import net.elytrarace.voyager.platform.flight.FlightTracker;
 import net.elytrarace.voyager.platform.flight.Racers;
 import net.elytrarace.voyager.platform.flight.FireworkBoostTracker;
+import net.elytrarace.voyager.platform.handoff.CupRestart;
+import net.elytrarace.voyager.platform.lobby.items.LobbyItems;
+import net.elytrarace.voyager.platform.rotation.CupRotationDriver;
+import net.elytrarace.voyager.platform.rotation.RotationPlan;
 import net.elytrarace.voyager.platform.handoff.HubHandoff;
 import net.elytrarace.voyager.platform.collision.MinestomCollisionSpace;
 import net.elytrarace.voyager.platform.cup.LivePlayerSampler;
@@ -32,6 +36,7 @@ import net.elytrarace.voyager.platform.stats.NoOpRaceRecorder;
 import net.elytrarace.voyager.race.flow.RaceTimings;
 import net.elytrarace.voyager.race.flow.StartGate;
 import net.elytrarace.voyager.race.flow.StartGate.Situation;
+import net.elytrarace.voyager.race.rotation.CupRotationStore;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -66,6 +71,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 
@@ -92,6 +98,7 @@ class WaitingRoomTest {
     private static final int MAXIMUM = 16;
     private static final String LOBBY = "waiting_lobby";
     private static final Vec3 LOBBY_SPAWN = new Vec3(20.5, 65.0, -12.5);
+    private static final String STATE = "/var/voyager/rotation";
 
     private static final MapDefinition ARENA_RUN = new MapDefinition("arena-run", ARENA, ARENA_SPAWN,
             List.of(new Ring(0, ARENA_SPAWN.plus(new Vec3(0, 8, 10)), new Vec3(0, 0, 1), 6.0, 7, RingType.STANDARD)),
@@ -108,8 +115,14 @@ class WaitingRoomTest {
     private static final CupDefinition RELOADED_TOUR = new CupDefinition("waiting_tour_two",
             List.of("arena-run", "other-run"), GameMode.RACE);
     private static final LoadedCatalog RELOADED = new LoadedCatalog(new CatalogSnapshot(
-            Map.of("arena-run", ARENA_RUN, "other-run", OTHER_RUN), Map.of(RELOADED_TOUR.name(), RELOADED_TOUR)),
+            Map.of("arena-run", ARENA_RUN, "other-run", OTHER_RUN), Map.of(RELOADED_TOUR.key().asString(), RELOADED_TOUR)),
             RELOADED_TOUR, Instant.EPOCH);
+
+    /** The cup a rotation arms after TOUR: it plays the other map alone, so its name is distinct from TOUR's. */
+    private static final CupDefinition OTHER_TOUR = new CupDefinition("waiting_other_tour", List.of("other-run"),
+            GameMode.RACE);
+    private static final String TOUR_KEY = TOUR.key().asString();
+    private static final String OTHER_KEY = OTHER_TOUR.key().asString();
 
     /** Lobby 10 s (200 ticks), race 5 s (100 ticks), results 100 ms. */
     private static final RaceTimings TIMINGS = new RaceTimings(
@@ -232,6 +245,37 @@ class WaitingRoomTest {
 
         assertThat(fixture.session.situation(Duration.ofSeconds(3))).isEqualTo(Situation.RUNNING);
         assertThat(fixture.runs.of(first.getUuid())).isPresent();
+    }
+
+    /**
+     * The lobby items stay in the hotbar through the committed window, which begins three seconds before GO, and are removed
+     * on the GO tick itself: the first tick the situation is RUNNING.
+     */
+    @Test
+    void theLobbyItemsAreStillHeldInTheCommittedWindowAndRemovedOnTheGoTick(Env env) throws IOException {
+        Fixture fixture = fixture(env);
+        Player racer = fixture.join();
+        fixture.join();
+        fixture.tick();
+        fixture.ticks(199);
+        assertThat(fixture.session.situation(Duration.ofSeconds(3))).isEqualTo(Situation.COMMITTED);
+
+        assertThat(LobbyItems.kindOf(racer.getInventory().getItemStack(LobbyItems.LEAVE_SLOT)))
+                .as("three seconds before GO the start is committed, and the leave door is still in slot 8")
+                .contains(LobbyItems.Kind.LEAVE);
+        assertThat(LobbyItems.kindOf(racer.getInventory().getItemStack(LobbyItems.TUTORIAL_SLOT)))
+                .as("three seconds before GO the start is committed, and the tutorial book is still in slot 1")
+                .contains(LobbyItems.Kind.TUTORIAL);
+
+        fixture.tick();
+
+        assertThat(fixture.session.situation(Duration.ofSeconds(3))).isEqualTo(Situation.RUNNING);
+        assertThat(LobbyItems.kindOf(racer.getInventory().getItemStack(LobbyItems.LEAVE_SLOT)))
+                .as("the GO tick removes the leave door")
+                .isEmpty();
+        assertThat(LobbyItems.kindOf(racer.getInventory().getItemStack(LobbyItems.TUTORIAL_SLOT)))
+                .as("the GO tick removes the tutorial book")
+                .isEmpty();
     }
 
     // ------------------------------------------------------------------------------------------
@@ -358,6 +402,39 @@ class WaitingRoomTest {
 
         assertThat(fixture.handedToHub).containsExactly(first.getUuid(), second.getUuid());
         assertThat(fixture.kicked).isEmpty();
+    }
+
+    /** A finished cup arms the next cup of the rotation once its results have lingered, and not one tick before. */
+    @Test
+    void aFinishedCupArmsTheNextCupOfTheRotationOnlyOnceItsResultsHaveLingered(Env env) throws IOException {
+        Fixture fixture = rotatingFixture(env);
+        fixture.join();
+        fixture.join();
+        fixture.tick();
+        fixture.playUntilCupFinishes();
+        fixture.ticks(WaitingRoom.RESULTS_LINGER_TICKS - 1);
+
+        assertThat(fixture.driver.armedName()).contains(TOUR_KEY);
+
+        fixture.tick();
+
+        assertThat(fixture.driver.armedName()).contains(OTHER_KEY);
+    }
+
+    /** A racer who joins after the hand-off sees the armed cup on the sidebar, not the cup that just finished. */
+    @Test
+    void aRacerWhoJoinsAfterTheHandOffSeesTheArmedCupOnTheSidebar(Env env) throws IOException {
+        Fixture fixture = rotatingFixture(env);
+        fixture.join();
+        fixture.join();
+        fixture.tick();
+        fixture.playUntilCupFinishes();
+        fixture.ticks(WaitingRoom.RESULTS_LINGER_TICKS);
+
+        Player later = fixture.join();
+        fixture.tick();
+
+        assertThat(cupOnSidebar(fixture, later)).isEqualTo("Waiting Other Tour");
     }
 
     /** A racer who joins while the results are up is online when the linger ends, so the hub gets them too. */
@@ -589,7 +666,7 @@ class WaitingRoomTest {
         fixture.holder.offer(RELOADED);
         fixture.tick();
 
-        assertThat(cupOnSidebar(fixture, racer)).isEqualTo(TOUR.name());
+        assertThat(cupOnSidebar(fixture, racer)).isEqualTo("Waiting Tour");
     }
 
     /** A countdown keeps the cup it began with, even when a reload is applied while it runs. */
@@ -604,7 +681,7 @@ class WaitingRoomTest {
         fixture.holder.offer(RELOADED);
         fixture.tick();
 
-        assertThat(cupOnSidebar(fixture, racer)).isEqualTo(TOUR.name());
+        assertThat(cupOnSidebar(fixture, racer)).isEqualTo("Waiting Tour");
     }
 
     /** A waiting racer who leaves is handed to the hub, and the room keeps no record that the racer was handed off. */
@@ -661,6 +738,115 @@ class WaitingRoomTest {
      * finished racers to a lobby world of its own; without it they go back to the first map's spawn, as before.
      */
     private Fixture fixture(Env env, RaceTimings timings, int maximum, boolean withLobby) throws IOException {
+        return fixture(env, timings, maximum, withLobby, false);
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // The restart after a finished cup (VOYAGER_RESTART_AFTER_CUP)
+    // ------------------------------------------------------------------------------------------
+
+    /**
+     * The racers are asked for the hub move, then the next cup is written to the state, and only then is the restart asked
+     * for, which reads the state back. The order is what keeps a stop from ever running ahead of the state.
+     */
+    @Test
+    void aFinishedCupHandsEveryRacerOffBeforeItArmsTheNextCupAndRequestsTheRestart(Env env) throws IOException {
+        Fixture fixture = restartingFixture(env);
+        fixture.join();
+        fixture.join();
+        fixture.tick();
+        fixture.playUntilCupFinishes();
+        fixture.ticks(WaitingRoom.RESULTS_LINGER_TICKS);
+
+        assertThat(fixture.events).containsExactly("hub", "hub", "write:" + OTHER_KEY, "read");
+        assertThat(fixture.restart.requested()).isTrue();
+    }
+
+    /** A cup that ends with nobody online still restarts the service: the drain has nobody to wait for. */
+    @Test
+    void aFinishedCupWithNobodyOnlineStillRequestsTheRestart(Env env) throws IOException {
+        Fixture fixture = restartingFixture(env);
+        fixture.session.start(true);
+        fixture.playUntilCupFinishes();
+
+        fixture.ticks(WaitingRoom.RESULTS_LINGER_TICKS);
+
+        assertThat(fixture.handedToHub).isEmpty();
+        assertThat(fixture.restart.requested()).isTrue();
+    }
+
+    /** An aborted cup is not a finished one: the linger never starts, so nothing is handed away or restarted. */
+    @Test
+    void anAbortedCupRequestsNoRestart(Env env) throws IOException {
+        Fixture fixture = restartingFixture(env);
+        Player first = fixture.join();
+        Player second = fixture.join();
+        fixture.tick();
+        fixture.ticks(200);
+
+        fixture.leave(first);
+        fixture.leave(second);
+        fixture.ticks(WaitingRoom.RESULTS_LINGER_TICKS + 1);
+
+        assertThat(fixture.session.running()).isFalse();
+        assertThat(fixture.restart.requested()).isFalse();
+        assertThat(fixture.events).doesNotContain("read");
+    }
+
+    /**
+     * A player who joins while the restart is pending is sent to the hub at once. The room does not count them, so no cup
+     * starts and nothing is shown to the rest of the room.
+     */
+    @Test
+    void aJoinerWhileTheRestartIsPendingIsHandedOffAndStartsNoCup(Env env) throws IOException {
+        Fixture fixture = restartingFixture(env);
+        fixture.join();
+        fixture.join();
+        fixture.tick();
+        fixture.playUntilCupFinishes();
+        fixture.ticks(WaitingRoom.RESULTS_LINGER_TICKS);
+
+        Player late = fixture.join();
+        fixture.ticks(10);
+
+        assertThat(fixture.handedToHub).last().isEqualTo(late.getUuid());
+        assertThat(fixture.kicked).isEmpty();
+        assertThat(fixture.session.running()).isFalse();
+        assertThat(fixture.session.situation(Duration.ofSeconds(3))).isEqualTo(Situation.WAITING);
+    }
+
+    /** With the restart off, a finished cup reads no state and asks for no restart, as it did before. */
+    @Test
+    void withTheRestartOffAFinishedCupRequestsNothing(Env env) throws IOException {
+        Fixture fixture = fixture(env, TIMINGS, MAXIMUM, false, true, false);
+        fixture.join();
+        fixture.join();
+        fixture.tick();
+        fixture.playUntilCupFinishes();
+        fixture.ticks(WaitingRoom.RESULTS_LINGER_TICKS);
+
+        assertThat(fixture.restart.requested()).isFalse();
+        assertThat(fixture.events).doesNotContain("read");
+        assertThat(fixture.handedToHub).hasSize(2);
+    }
+
+    /** A room whose cup is the first of a two-cup rotation: TOUR, then OTHER_TOUR. */
+    private Fixture rotatingFixture(Env env) throws IOException {
+        return fixture(env, TIMINGS, MAXIMUM, false, true);
+    }
+
+    /** A rotating room with the restart on: a finished cup asks for the stop once its state reads back. */
+    private Fixture restartingFixture(Env env) throws IOException {
+        return fixture(env, TIMINGS, MAXIMUM, false, true, true);
+    }
+
+    private Fixture fixture(Env env, RaceTimings timings, int maximum, boolean withLobby, boolean rotating)
+            throws IOException {
+        return fixture(env, timings, maximum, withLobby, rotating, false);
+    }
+
+    private Fixture fixture(Env env, RaceTimings timings, int maximum, boolean withLobby, boolean rotating,
+            boolean restarting) throws IOException {
         writeWorld(env, ARENA, ARENA_SPAWN);
         writeWorld(env, OTHER, OTHER_SPAWN);
         writeWorld(env, LOBBY, LOBBY_SPAWN);
@@ -669,7 +855,8 @@ class WaitingRoomTest {
         RaceRuns runs = new RaceRuns();
         MapTransition transition = new MapTransition(instances, runs);
         CatalogHolder holder = new CatalogHolder(new LoadedCatalog(
-                new CatalogSnapshot(Map.of("arena-run", ARENA_RUN, "other-run", OTHER_RUN), Map.of(TOUR.name(), TOUR)),
+                new CatalogSnapshot(Map.of("arena-run", ARENA_RUN, "other-run", OTHER_RUN),
+                        Map.of(TOUR_KEY, TOUR, OTHER_KEY, OTHER_TOUR)),
                 TOUR, Instant.EPOCH));
 
         CurrentMapBlocks blocks = new CurrentMapBlocks();
@@ -683,16 +870,51 @@ class WaitingRoomTest {
         LobbyHud hud = new LobbyHud();
         List<UUID> handedToHub = new ArrayList<>();
         List<Player> kicked = new ArrayList<>();
+        List<String> events = new ArrayList<>();
+        RecordingStore store = new RecordingStore(events);
         // The hub is installed: every racer the room sends is recorded as handed off. A warning is not expected here.
-        HubHandoff hub = new HubHandoff(() -> Optional.of(handedToHub::add),
+        HubHandoff hub = new HubHandoff(() -> Optional.of(racer -> {
+                    handedToHub.add(racer);
+                    events.add("hub");
+                }),
                 (racer, reason) -> kicked.add(racer),
                 message -> {
                     throw new AssertionError("no refused handoff was expected, but got: " + message);
                 });
         LobbySidebar sidebar = new LobbySidebar();
-        WaitingRoom room = new WaitingRoom(session, holder, () -> online, MINIMUM, maximum, lobby, hub, hud,
-                sidebar, null, () -> instances.forWorld(ARENA));
-        return new Fixture(session, holder, pipeline, room, hud, sidebar, runs, instances, env, handedToHub, kicked);
+        CupRotationDriver driver = rotating
+                ? new CupRotationDriver(holder, instances, store,
+                        Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
+                        new RotationPlan(Optional.of(TOUR_KEY), List.of(TOUR_KEY, OTHER_KEY), Set.of(), List.of()))
+                : CupRotationDriver.single(holder);
+        CupRestart restart = restarting ? CupRestart.after(store, STATE) : CupRestart.disabled();
+        WaitingRoom room = new WaitingRoom(session, driver, () -> online, MINIMUM, maximum, lobby, hub, hud,
+                sidebar, null, () -> instances.forWorld(ARENA), restart);
+        return new Fixture(session, holder, pipeline, room, hud, sidebar, runs, instances, env, handedToHub, kicked,
+                driver, restart, events);
+    }
+
+    /** The state a restart reads back, kept in memory, logging each write and read in order with the hub's moves. */
+    private static final class RecordingStore implements CupRotationStore {
+
+        private final List<String> events;
+        private Optional<String> held = Optional.empty();
+
+        RecordingStore(List<String> events) {
+            this.events = events;
+        }
+
+        @Override
+        public Optional<String> read() {
+            events.add("read");
+            return held;
+        }
+
+        @Override
+        public void write(String cup) {
+            events.add("write:" + cup);
+            held = Optional.of(cup);
+        }
     }
 
     /** Writes a world with one floor block under the spawn, through a Falco loader of its own. */
@@ -729,10 +951,17 @@ class WaitingRoomTest {
         private final List<UUID> handedToHub;
         /** The racers the room disconnected because no handoff ran or it refused. */
         private final List<Player> kicked;
+        /** The rotation the room reads its armed cup from. */
+        private final CupRotationDriver driver;
+        /** The restart the room asks after a finished cup: disabled unless the fixture was made restarting. */
+        private final CupRestart restart;
+        /** Hub moves, state writes and state reads, in the order they happened. */
+        private final List<String> events;
 
         private Fixture(CupSession session, CatalogHolder holder, TickPipeline pipeline, WaitingRoom room, LobbyHud hud,
                 LobbySidebar sidebar, RaceRuns runs,
-                MapInstances instances, Env env, List<UUID> handedToHub, List<Player> kicked) {
+                MapInstances instances, Env env, List<UUID> handedToHub, List<Player> kicked,
+                CupRotationDriver driver, CupRestart restart, List<String> events) {
             this.session = session;
             this.holder = holder;
             this.pipeline = pipeline;
@@ -744,6 +973,9 @@ class WaitingRoomTest {
             this.env = env;
             this.handedToHub = handedToHub;
             this.kicked = kicked;
+            this.driver = driver;
+            this.restart = restart;
+            this.events = events;
         }
 
         /** Connects a racer to the first map's spawn, as the join handler does: prepared, then offered to the room. */

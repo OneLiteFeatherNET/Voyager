@@ -18,6 +18,7 @@ import net.elytrarace.voyager.api.config.ConfigProblem;
 import net.elytrarace.voyager.platform.text.SetupMessages;
 import net.elytrarace.voyager.platform.text.VoyagerTranslator;
 import net.elytrarace.voyager.setup.adapter.BuilderSessions;
+import net.elytrarace.voyager.setup.adapter.SetupLobby;
 import net.elytrarace.voyager.setup.adapter.SetupCommands;
 import net.elytrarace.voyager.setup.adapter.TerrainGuard;
 import net.elytrarace.voyager.setup.adapter.WandListener;
@@ -119,11 +120,8 @@ public final class SetupServer {
         try {
             ProxyForwardingSettings forwarding = ProxyForwardingSettings.fromLoader(ConfigLoader.fromJvm());
             auth = VelocityAuth.of(forwarding);
-            if (auth == null) {
-                LOGGER.warn("No Velocity secret is set ({} or -D{}): the setup server runs in offline mode and player UUIDs "
-                        + "are not forwarded from a proxy.", ProxyForwardingSettings.ENVIRONMENT_NAME,
-                        ProxyForwardingSettings.PROPERTY_NAME);
-            }
+            // The same WARN lines as the game server (ADR-0048): the offline line, or the line that recommends the secret file.
+            forwarding.warnings().forEach(line -> LOGGER.warn(line));
         } catch (IllegalArgumentException exception) {
             LOGGER.error("Setup server refused to start: {}", exception.getMessage());
             System.exit(1);
@@ -156,6 +154,7 @@ public final class SetupServer {
         graph.get(WandListener.class).register(MinecraftServer.getGlobalEventHandler());
         graph.get(TerrainGuard.class).register(MinecraftServer.getGlobalEventHandler());
         graph.get(BuilderSessions.class).register(MinecraftServer.getGlobalEventHandler());
+        graph.get(SetupLobby.class).register(MinecraftServer.getGlobalEventHandler());
         // The one clean shutdown: the stdin line `stop` and /stop both end here, on a platform thread, never the reader's.
         ServiceShutdown shutdown = new ServiceShutdown(() -> {
             MinecraftServer.stopCleanly();

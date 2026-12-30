@@ -42,7 +42,7 @@ class LobbyBoardTest {
     @Test
     void theBoardListsEachMapByItsDisplayNameWhenTheSnapshotHoldsIt() {
         CatalogSnapshot snapshot = new CatalogSnapshot(
-                Map.of("elytraraceblueandred", namedMap("elytraraceblueandred", "Blue & Red")), Map.of());
+                Map.of("elytrarace:elytraraceblueandred", namedMap("elytraraceblueandred", "Blue & Red")), Map.of());
 
         LobbyBoard board = LobbyBoard.of(
                 new CupDefinition("alpha_cup", List.of("elytraraceblueandred"), GameMode.RACE, "Alpha Cup"), snapshot);
@@ -55,7 +55,7 @@ class LobbyBoardTest {
         LobbyBoard board = LobbyBoard.of(
                 new CupDefinition("alpha_cup", List.of("elytraraceblueandred"), GameMode.RACE, "Alpha Cup"), NO_MAPS);
 
-        assertThat(plain(board.lines())).containsExactly("1. elytraraceblueandred");
+        assertThat(plain(board.lines())).containsExactly("1. elytrarace:elytraraceblueandred");
     }
 
     private static MapDefinition namedMap(String id, String displayName) {
@@ -69,14 +69,31 @@ class LobbyBoardTest {
     void theBoardListsTheMapsInPlayOrder() {
         LobbyBoard board = LobbyBoard.of(cup("Grand Tour", "alpha", "bravo", "charlie"), NO_MAPS);
 
-        assertThat(plain(board.lines())).containsExactly("1. alpha", "2. bravo", "3. charlie");
+        assertThat(plain(board.lines())).containsExactly("1. elytrarace:alpha", "2. elytrarace:bravo", "3. elytrarace:charlie");
+    }
+
+    @Test
+    void aMapLineShowsItsFirstAuthorAndTheCountOfTheRest() {
+        LobbyBoard board = new LobbyBoard(Component.text("Cup"),
+                List.of(new LobbyBoard.BoardMap(Component.text("Blue"), "TheMeinerLP +1")));
+
+        assertThat(plain(board.lines())).containsExactly("1. Blue · by TheMeinerLP +1");
+    }
+
+    @Test
+    void aMapLineLongerThanFortyCharactersDropsItsAuthorsAndKeepsTheWholeName() {
+        String name = "A name that is thirty characters";
+        LobbyBoard board = new LobbyBoard(Component.text("Cup"),
+                List.of(new LobbyBoard.BoardMap(Component.text(name), "TheMeinerLP +1")));
+
+        assertThat(plain(board.lines())).containsExactly("1. " + name);
     }
 
     @Test
     void theBoardNamesTheCup() {
         LobbyBoard board = LobbyBoard.of(cup("Grand Tour", "alpha"), NO_MAPS);
 
-        assertThat(board.cupName()).isEqualTo("Grand Tour");
+        assertThat(PlainTextComponentSerializer.plainText().serialize(board.cupName())).isEqualTo("Grand Tour");
         assertThat(PlainTextComponentSerializer.plainText().serialize(board.title())).isEqualTo("Grand Tour");
     }
 
@@ -88,7 +105,7 @@ class LobbyBoardTest {
 
         assertThat(lines).hasSize(LobbyBoard.MAX_MAP_LINES)
                 .as("ten map lines in all: nine maps and one line that says six follow");
-        assertThat(plain(lines.subList(0, LobbyBoard.MAX_MAP_LINES - 1)).getLast()).isEqualTo("9. map-9");
+        assertThat(plain(lines.subList(0, LobbyBoard.MAX_MAP_LINES - 1)).getLast()).isEqualTo("9. elytrarace:map-9");
         TranslatableComponent more = (TranslatableComponent) lines.getLast();
         assertThat(more.key()).isEqualTo("voyager.lobby.board.more");
         assertThat(more.arguments()).hasSize(1);
@@ -116,7 +133,7 @@ class LobbyBoardTest {
     }
 
     private static CupDefinition cup(String name, String... maps) {
-        return new CupDefinition(name, List.of(maps), GameMode.RACE);
+        return new CupDefinition(name.toLowerCase().replace(" ", "-"), List.of(maps), GameMode.RACE, name);
     }
 
     private static String[] names(int count) {
@@ -133,6 +150,11 @@ class LobbyBoardTest {
 
     /** A map line reads as its place, a dot, and its name; any other line as its plain text. */
     private static String plain(Component line) {
+        if (line instanceof TranslatableComponent map && map.key().equals("voyager.lobby.board.map.authors")) {
+            return PlainTextComponentSerializer.plainText().serialize(map.arguments().get(0).asComponent())
+                    + ". " + PlainTextComponentSerializer.plainText().serialize(map.arguments().get(1).asComponent())
+                    + " · by " + PlainTextComponentSerializer.plainText().serialize(map.arguments().get(2).asComponent());
+        }
         if (line instanceof TranslatableComponent map && map.key().equals("voyager.lobby.board.map")) {
             return PlainTextComponentSerializer.plainText().serialize(map.arguments().get(0).asComponent())
                     + ". " + PlainTextComponentSerializer.plainText().serialize(map.arguments().get(1).asComponent());

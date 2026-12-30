@@ -156,7 +156,7 @@ class CupSessionLobbyTest {
         fixture.session.start(false);
         fixture.ticks(100);
 
-        fixture.session.disarm();
+        fixture.session.disarm(fixture.instances.forWorld(ARENA), new Pos(SPAWN.x(), SPAWN.y(), SPAWN.z()));
         assertThat(fixture.session.situation(Duration.ofSeconds(3))).isEqualTo(Situation.WAITING);
 
         fixture.session.start(false);
@@ -172,7 +172,8 @@ class CupSessionLobbyTest {
         fixture.session.start(false);
         fixture.ticks(140);
 
-        assertThatThrownBy(fixture.session::disarm).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> fixture.session.disarm(fixture.instances.forWorld(ARENA),
+                new Pos(SPAWN.x(), SPAWN.y(), SPAWN.z()))).isInstanceOf(IllegalStateException.class);
     }
 
     // ------------------------------------------------------------------------------------------
@@ -210,7 +211,7 @@ class CupSessionLobbyTest {
         MapTransition transition = new MapTransition(instances, runs);
         CupDefinition cup = new CupDefinition("lobby_cup", List.of("arena-run"), mode);
         CatalogHolder holder = new CatalogHolder(new LoadedCatalog(
-                new CatalogSnapshot(Map.of("arena-run", ARENA_RUN, "other-run", OTHER_RUN), Map.of(cup.name(), cup)),
+                new CatalogSnapshot(Map.of("arena-run", ARENA_RUN, "other-run", OTHER_RUN), Map.of(cup.key().asString(), cup)),
                 cup, Instant.EPOCH));
         RaceTimings timings = new RaceTimings(lobby, race, Duration.ofMillis(100), Duration.ofMillis(100));
         List<Player> field = racers;
