@@ -171,9 +171,11 @@ sending and the particles fade out. This linger is accepted (playtest hypothesis
 
 ### D7. Layering and fitness
 
-Dependency direction: `voyager-platform` (`render.RingCueRenderer`, `render.RingCueStyle`) depends on `voyager-race`
-(`race.cue.RingOutline`), which depends on `voyager-api` (`Ring`, `RingShape`, `Vec3`). Nothing in `race` or `api` names
-Minestom or a particle. The platform-to-race edge already exists (`GuideLineRenderer` imports `race.line.RacingLine`).
+Dependency direction: the outline geometry (`race.cue.RingOutline`) lives in `voyager-race` and depends on `voyager-api`
+(`Ring`, `RingShape`, `Vec3`). Fitness rule R3 forbids `platform.render` from depending on `voyager-race`, so the renderer
+(`render.RingCueRenderer`, `render.RingCueStyle`) does not import `RingOutline`: `CupSession`, which already sees both, hands
+the renderer the outline function. Nothing in `race` or `api` names Minestom or a particle. (Amended 2026-12-30 after the
+implementation; the earlier text assumed a platform-to-race edge that R3 does not allow for `render`.)
 
 Existing fitness rules cover the new boundary: `voyager-race` is held free of Minestom by `ApiPurityTest`
 (`voyager/fitness/src/test/java/net/elytrarace/fitness/ApiPurityTest.java:120-139`), and the platform slices are held free of cycles
