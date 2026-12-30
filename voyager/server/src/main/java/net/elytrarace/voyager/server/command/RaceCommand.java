@@ -5,7 +5,7 @@ import net.elytrarace.voyager.api.race.CupDefinition;
 import net.elytrarace.voyager.api.permission.PermissionPolicy;
 import net.elytrarace.voyager.platform.permission.PlayerSubjects;
 import net.elytrarace.voyager.platform.text.DisplayName;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.CommandMessages;
 import net.elytrarace.voyager.server.CatalogReloadService;
 import net.elytrarace.voyager.platform.cup.CupSession;
 import net.elytrarace.voyager.platform.lobby.WaitingRoom;
@@ -54,7 +54,7 @@ public final class RaceCommand extends Command {
             if (may(policy, sender, PermissionNode.VOYAGER_COMMAND_RACE_RELOAD)) {
                 reloads.request(sender::sendMessage);
             } else {
-                sender.sendMessage(Messages.reloadDenied());
+                sender.sendMessage(CommandMessages.reloadDenied());
             }
         }, ArgumentType.Literal("reload"));
         if (!devMode) {
@@ -62,19 +62,19 @@ public final class RaceCommand extends Command {
         }
         addSyntax((sender, context) -> {
             if (!may(policy, sender, PermissionNode.VOYAGER_COMMAND_RACE_START)) {
-                sender.sendMessage(Messages.commandDenied());
+                sender.sendMessage(CommandMessages.commandDenied());
                 return;
             }
             session.start(true);
             CupDefinition cup = session.cup();
-            sender.sendMessage(Messages.cupRestarted(DisplayName.component(cup.key(), cup.displayName())));
+            sender.sendMessage(CommandMessages.cupRestarted(DisplayName.component(cup.key(), cup.displayName())));
         }, ArgumentType.Literal("start"));
         addSyntax((sender, context) -> {
             if (!may(policy, sender, PermissionNode.VOYAGER_COMMAND_RACE_SKIP)) {
-                sender.sendMessage(Messages.commandDenied());
+                sender.sendMessage(CommandMessages.commandDenied());
                 return;
             }
-            sender.sendMessage(session.requestSkip() ? Messages.skipTaken() : Messages.skipRefused());
+            sender.sendMessage(session.requestSkip() ? CommandMessages.skipTaken() : CommandMessages.skipRefused());
         }, ArgumentType.Literal("skip"));
     }
 

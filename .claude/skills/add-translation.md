@@ -8,7 +8,7 @@ Follows `docs/guides/how-to-add-a-translation.md` (ADR-0038). The rebuild ships 
 
 ## Inputs required
 
-- Product: game server (`Messages`) or setup server (`SetupMessages`), both in `voyager/platform/src/main/java/net/elytrarace/voyager/platform/text/`
+- Product: game server (the `*Messages` class of the domain, such as `LobbyMessages`) or setup server (`SetupMessages`), both in `voyager/platform/src/main/java/net/elytrarace/voyager/platform/text/`
 - Key name, English text, German text (informal "du"), and the number of runtime arguments
 
 ## Rules
@@ -21,7 +21,7 @@ Follows `docs/guides/how-to-add-a-translation.md` (ADR-0038). The rebuild ships 
 
 ## Steps
 
-1. Add a key constant and a method to `Messages` or `SetupMessages`. Use the constant, never a literal in the method body.
+1. Add a key constant and a method to the matching `*Messages` class (game) or `SetupMessages` (setup). Use the constant, never a literal in the method body.
 2. Add the line to the English file, then the German file:
 
 | Product | English | German |
@@ -34,5 +34,5 @@ Follows `docs/guides/how-to-add-a-translation.md` (ADR-0038). The rebuild ships 
 ## Output
 
 - One new line in each of the two `.properties` files
-- A `Messages`/`SetupMessages` method that the call site uses
+- A `*Messages` method that the call site uses
 - A green `:voyager:fitness:test`

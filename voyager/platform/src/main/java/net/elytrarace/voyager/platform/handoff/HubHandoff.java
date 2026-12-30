@@ -3,7 +3,7 @@ package net.elytrarace.voyager.platform.handoff;
 import net.elytrarace.voyager.api.handoff.PlayerHandoff;
 import net.elytrarace.voyager.api.handoff.PlayerHandoffs;
 import net.elytrarace.voyager.api.handoff.exception.HandoffUnavailableException;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.LobbyMessages;
 import net.kyori.adventure.text.Component;
 import net.minestom.server.entity.Player;
 
@@ -18,7 +18,7 @@ import java.util.function.Supplier;
  * Moves every racer of a finished cup to the network hub.
  *
  * <p>Each racer is asked through the installed {@link PlayerHandoff}. With none installed, which is a local run without the
- * CloudNet bridge, the racer is disconnected with {@link Messages#handoffDisconnect()}. A refused handoff takes the same
+ * CloudNet bridge, the racer is disconnected with {@link LobbyMessages#handoffDisconnect()}. A refused handoff takes the same
  * path, and logs a warning that names the racer. Nothing is retried (ADR-0033, Q2). A racer is never kicked on the normal
  * path: the disconnect is the fallback only.
  *
@@ -78,7 +78,7 @@ public final class HubHandoff {
         Optional<PlayerHandoff> handoff = installed.get();
         for (Player racer : racers) {
             if (handoff.isEmpty()) {
-                disconnect.accept(racer, Messages.handoffDisconnect());
+                disconnect.accept(racer, LobbyMessages.handoffDisconnect());
                 continue;
             }
             try {
@@ -86,7 +86,7 @@ public final class HubHandoff {
             } catch (HandoffUnavailableException refused) {
                 warnings.warn("Racer %s could not be handed to the hub and is disconnected: %s"
                         .formatted(racer.getUsername(), refused.getMessage()));
-                disconnect.accept(racer, Messages.handoffDisconnect());
+                disconnect.accept(racer, LobbyMessages.handoffDisconnect());
             }
         }
     }

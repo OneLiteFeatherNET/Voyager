@@ -1,6 +1,6 @@
 package net.elytrarace.voyager.platform.hud;
 
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.HudMessages;
 import net.elytrarace.voyager.race.standing.MapStanding;
 import net.kyori.adventure.text.Component;
 import net.minestom.server.entity.Player;
@@ -64,10 +64,10 @@ public final class BetweenMapsBoard {
                     place++;
                     Duration time = entry.finishedAt().elapsed();
                     Duration behind = standing.gapToLeader(entry.racer()).orElseThrow();
-                    rows.add(Messages.waitStandingsFinisher(place, name, time, behind));
+                    rows.add(HudMessages.waitStandingsFinisher(place, name, time, behind));
                 }
-                case RACING -> rows.add(Messages.waitStandingsRacing(name));
-                case DID_NOT_FINISH -> rows.add(Messages.waitStandingsDnf(name));
+                case RACING -> rows.add(HudMessages.waitStandingsRacing(name));
+                case DID_NOT_FINISH -> rows.add(HudMessages.waitStandingsDnf(name));
             }
         }
         boolean overflow = rows.size() > MAX_LINES;
@@ -77,7 +77,7 @@ public final class BetweenMapsBoard {
             lines.add(new Line("racer-" + index, rows.get(index)));
         }
         if (overflow) {
-            lines.add(new Line("more", Messages.waitStandingsMore(rows.size() - shown)));
+            lines.add(new Line("more", HudMessages.waitStandingsMore(rows.size() - shown)));
         }
         return List.copyOf(lines);
     }
@@ -99,7 +99,7 @@ public final class BetweenMapsBoard {
         if (current != null) {
             current.sidebar().removeViewer(racer);
         }
-        Sidebar sidebar = new Sidebar(Messages.waitStandingsTitle());
+        Sidebar sidebar = new Sidebar(HudMessages.waitStandingsTitle());
         for (int index = 0; index < lines.size(); index++) {
             Line line = lines.get(index);
             // The first line has the highest score, so the lines read top to bottom; the blank format hides the number.

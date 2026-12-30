@@ -30,7 +30,7 @@ import net.elytrarace.voyager.platform.stats.BestAnswer;
 import net.elytrarace.voyager.platform.stats.NoPersonalBests;
 import net.elytrarace.voyager.platform.stats.PersonalBestReader;
 import net.elytrarace.voyager.platform.stats.RacerTally;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.RaceMessages;
 import net.elytrarace.voyager.platform.tick.FlightTick;
 import net.elytrarace.voyager.platform.tick.FlightTickDriver;
 import net.elytrarace.voyager.platform.tick.RacePhaseListener;
@@ -928,7 +928,7 @@ public final class CupSession implements RacePhaseListener {
         LOGGER.info("Map {}/{} '{}' tuning: {}", mapIndex + 1, cup.mapNames().size(), map.key().asString(), tuningOf(map));
         Instance instance = instances.forWorld(map.world());
         blocks.follow(instance);
-        announcer.broadcast(Messages.mapBanner(mapIndex + 1, cup.mapNames().size(), CupAnnouncer.nameOf(map),
+        announcer.broadcast(RaceMessages.mapBanner(mapIndex + 1, cup.mapNames().size(), CupAnnouncer.nameOf(map),
                 map.rings().size(), map.referenceTime()));
         announcer.announceMapIntro(map);
         return map;
@@ -1277,14 +1277,14 @@ public final class CupSession implements RacePhaseListener {
         return id -> {
             int seat = seatedCompetitors.indexOf(id);
             if (seat >= 0) {
-                return Messages.computerRacerName(seat + 1);
+                return RaceMessages.computerRacerName(seat + 1);
             }
             for (Player racer : players.get()) {
                 if (racer.getUuid().equals(id)) {
-                    return Messages.racerName(racer.getUsername());
+                    return RaceMessages.racerName(racer.getUsername());
                 }
             }
-            return Messages.departed();
+            return RaceMessages.departed();
         };
     }
 

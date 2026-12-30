@@ -4,7 +4,7 @@ import net.elytrarace.voyager.api.stats.StatsReader;
 import net.elytrarace.voyager.platform.catalog.CatalogHolder;
 import net.elytrarace.voyager.platform.stats.StatsReplies;
 import net.elytrarace.voyager.platform.stats.StatsRequests;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.StatsMessages;
 import net.minestom.server.command.CommandSender;
 import net.minestom.server.command.builder.Command;
 import net.minestom.server.command.builder.arguments.ArgumentType;
@@ -38,7 +38,7 @@ public final class StatsCommand extends Command {
             if (sender instanceof Player self) {
                 profileOf(sender, catalog, reader, requests, self.getUuid(), self.getUsername());
             } else {
-                sender.sendMessage(Messages.statsUsage());
+                sender.sendMessage(StatsMessages.statsUsage());
             }
         });
         addSyntax((sender, context) -> profileNamed(sender, catalog, reader, requests, context.get(player)), player);
@@ -47,7 +47,7 @@ public final class StatsCommand extends Command {
     private static void profileOf(CommandSender sender, CatalogHolder catalog, StatsReader reader,
             StatsRequests requests, UUID playerId, String name) {
         if (!reader.recorded()) {
-            sender.sendMessage(Messages.statsNotRecorded());
+            sender.sendMessage(StatsMessages.statsNotRecorded());
             return;
         }
         requests.ask(line -> sender.sendMessage(line), () -> reader.profile(playerId),
@@ -57,7 +57,7 @@ public final class StatsCommand extends Command {
     private static void profileNamed(CommandSender sender, CatalogHolder catalog, StatsReader reader,
             StatsRequests requests, String name) {
         if (!reader.recorded()) {
-            sender.sendMessage(Messages.statsNotRecorded());
+            sender.sendMessage(StatsMessages.statsNotRecorded());
             return;
         }
         requests.ask(line -> sender.sendMessage(line), () -> reader.findPlayer(name).map(reader::profile),
@@ -65,6 +65,6 @@ public final class StatsCommand extends Command {
                         .map(profile -> StatsReplies.profile(profile,
                                 Objects.requireNonNullElse(profile.lastKnownName(), name),
                                 catalog.current().snapshot()))
-                        .orElseGet(() -> List.of(Messages.statsUnknownPlayer(name))));
+                        .orElseGet(() -> List.of(StatsMessages.statsUnknownPlayer(name))));
     }
 }

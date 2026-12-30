@@ -1,7 +1,12 @@
 package net.elytrarace.voyager.server;
 
 import net.elytrarace.voyager.api.race.MedalTier;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.CommandMessages;
+import net.elytrarace.voyager.platform.text.HudMessages;
+import net.elytrarace.voyager.platform.text.LobbyMessages;
+import net.elytrarace.voyager.platform.text.RaceMessages;
+import net.elytrarace.voyager.platform.text.ResultMessages;
+import net.elytrarace.voyager.platform.text.StatsMessages;
 import net.elytrarace.voyager.platform.text.VoyagerTranslator;
 import net.elytrarace.voyager.race.scoring.MedalOutlook;
 import net.kyori.adventure.text.Component;
@@ -89,13 +94,13 @@ class MessageBundleTest {
      */
     @Test
     void theFlightHudLabelsTheClockAndTheRingsInEnglish() {
-        assertThat(render(Messages.flightHud(Duration.ofMillis(23_400), 12, 35, false)))
+        assertThat(render(HudMessages.flightHud(Duration.ofMillis(23_400), 12, 35, false)))
                 .isEqualTo("Time 0:23.4 · Rings 12/35" + " ".repeat(9));
     }
 
     @Test
     void theFlightHudLabelsTheClockAndTheRingsInGerman() {
-        assertThat(renderIn(Messages.flightHud(Duration.ofMillis(23_400), 12, 35, false), Locale.GERMANY))
+        assertThat(renderIn(HudMessages.flightHud(Duration.ofMillis(23_400), 12, 35, false), Locale.GERMANY))
                 .isEqualTo("Zeit 0:23.4 · Ringe 12/35" + " ".repeat(9));
     }
 
@@ -104,7 +109,7 @@ class MessageBundleTest {
     void theBossBarNamesTheTierAndTheSecondsLeftInEnglish() {
         MedalOutlook diamond = new MedalOutlook(MedalTier.DIAMOND, Optional.of(Duration.ofMillis(57_900)));
 
-        assertThat(render(Messages.bossBarTitle(1, 2, Component.text("Blue & Red"), diamond.tier(), diamond.untilLost())))
+        assertThat(render(HudMessages.bossBarTitle(1, 2, Component.text("Blue & Red"), diamond.tier(), diamond.untilLost())))
                 .isEqualTo("Map 1/2 · Blue & Red · Diamond · 57.9 s left");
     }
 
@@ -112,7 +117,7 @@ class MessageBundleTest {
     void theBossBarNamesTheTierAndTheSecondsLeftInGerman() {
         MedalOutlook diamond = new MedalOutlook(MedalTier.DIAMOND, Optional.of(Duration.ofMillis(57_900)));
 
-        assertThat(renderIn(Messages.bossBarTitle(1, 2, Component.text("Blue & Red"), diamond.tier(), diamond.untilLost()), Locale.GERMANY))
+        assertThat(renderIn(HudMessages.bossBarTitle(1, 2, Component.text("Blue & Red"), diamond.tier(), diamond.untilLost()), Locale.GERMANY))
                 .isEqualTo("Map 1/2 · Blue & Red · Diamant · noch 57.9 s");
     }
 
@@ -126,7 +131,7 @@ class MessageBundleTest {
                 MedalTier.BRONZE, "Bronze");
 
         names.forEach((tier, german) -> assertThat(renderIn(
-                        Messages.bossBarTitle(1, 2, Component.text("Blue & Red"),
+                        HudMessages.bossBarTitle(1, 2, Component.text("Blue & Red"),
                                 tier, Optional.of(Duration.ofSeconds(30))),
                         Locale.GERMANY))
                 .as("the %s band in German", tier)
@@ -139,7 +144,7 @@ class MessageBundleTest {
     void theFinishBandNamesItsTierAloneInEnglish() {
         MedalOutlook finish = new MedalOutlook(MedalTier.FINISH, Optional.empty());
 
-        assertThat(render(Messages.bossBarTitle(2, 3, Component.text("skylift"), finish.tier(), finish.untilLost())))
+        assertThat(render(HudMessages.bossBarTitle(2, 3, Component.text("skylift"), finish.tier(), finish.untilLost())))
                 .isEqualTo("Map 2/3 · skylift · Finish");
     }
 
@@ -147,7 +152,7 @@ class MessageBundleTest {
     void theFinishBandNamesItsTierAloneInGerman() {
         MedalOutlook finish = new MedalOutlook(MedalTier.FINISH, Optional.empty());
 
-        assertThat(renderIn(Messages.bossBarTitle(2, 3, Component.text("skylift"), finish.tier(), finish.untilLost()), Locale.GERMANY))
+        assertThat(renderIn(HudMessages.bossBarTitle(2, 3, Component.text("skylift"), finish.tier(), finish.untilLost()), Locale.GERMANY))
                 .isEqualTo("Map 2/3 · skylift · Ziel");
     }
 
@@ -157,40 +162,40 @@ class MessageBundleTest {
 
     @Test
     void theCountdownIsThreeDigitsAndAWord() {
-        assertThat(render(Messages.countdownDigit(3))).isEqualTo("3");
-        assertThat(render(Messages.countdownDigit(2))).isEqualTo("2");
-        assertThat(render(Messages.countdownDigit(1))).isEqualTo("1");
-        assertThat(render(Messages.go())).isEqualTo("GO");
+        assertThat(render(RaceMessages.countdownDigit(3))).isEqualTo("3");
+        assertThat(render(RaceMessages.countdownDigit(2))).isEqualTo("2");
+        assertThat(render(RaceMessages.countdownDigit(1))).isEqualTo("1");
+        assertThat(render(RaceMessages.go())).isEqualTo("GO");
     }
 
 
     @Test
     void theWaitingActionBarNamesTheRacersStillNeeded() {
-        assertThat(render(Messages.lobbyActionBarWaiting(2)))
+        assertThat(render(LobbyMessages.lobbyActionBarWaiting(2)))
                 .isEqualTo("Need 2 more players to start");
     }
 
     @Test
     void theWaitingActionBarHasItsSingularForOneRacer() {
-        assertThat(render(Messages.lobbyActionBarWaiting(1)))
+        assertThat(render(LobbyMessages.lobbyActionBarWaiting(1)))
                 .isEqualTo("Need 1 more player to start");
     }
 
     @Test
     void theLobbyCountdownActionBarIsWholeSeconds() {
-        assertThat(render(Messages.lobbyActionBarCountdown(Duration.ofSeconds(20))))
+        assertThat(render(LobbyMessages.lobbyActionBarCountdown(Duration.ofSeconds(20))))
                 .isEqualTo("Start in 20 s");
     }
 
     @Test
     void theCancelledLineSaysWhyAndHowManyAreOnline() {
-        assertThat(render(Messages.lobbyCancelled(1, 2)))
+        assertThat(render(LobbyMessages.lobbyCancelled(1, 2)))
                 .isEqualTo("» Start cancelled: 1 of 2 racers online. Waiting for more.");
     }
 
     @Test
     void theMapBannerCarriesTheBroadcastPrefix() {
-        assertThat(render(Messages.mapBanner(1, 3, Component.text("skylift"), 35, Duration.ofSeconds(60))))
+        assertThat(render(RaceMessages.mapBanner(1, 3, Component.text("skylift"), 35, Duration.ofSeconds(60))))
                 .isEqualTo("» Map 1/3 · skylift — 35 rings · target 1:00");
     }
 
@@ -200,48 +205,48 @@ class MessageBundleTest {
 
     @Test
     void aFinishIsOneSentenceWithTheCourseAndTheTime() {
-        assertThat(render(Messages.finished(Component.text("skylift"), Duration.ofMillis(58_400))))
+        assertThat(render(RaceMessages.finished(Component.text("skylift"), Duration.ofMillis(58_400))))
                 .isEqualTo("Finished skylift in 0:58.4");
     }
 
     @Test
     void aMapResultShowsWhereEveryPointCameFrom() {
-        assertThat(render(Messages.mapResult(Component.text("skylift"), 350, 60, MedalTier.DIAMOND, 10, 420)))
+        assertThat(render(ResultMessages.mapResult(Component.text("skylift"), 350, 60, MedalTier.DIAMOND, 10, 420)))
                 .isEqualTo("skylift — 350 from rings · 60 for DIAMOND · 10 for placement = 420");
     }
 
     @Test
     void aDnfIsToldHowFarItGotRatherThanOnlyThatItFailed() {
-        assertThat(render(Messages.mapResultDnf(Component.text("skylift"), 23, 35, 230)))
+        assertThat(render(ResultMessages.mapResultDnf(Component.text("skylift"), 23, 35, 230)))
                 .isEqualTo("skylift — DNF. 23 of 35 rings, 230 points.");
     }
 
     @Test
     void theResultTitleIsOneWordAndOneLine() {
-        assertThat(render(Messages.medal(MedalTier.GOLD))).isEqualTo("GOLD");
-        assertThat(render(Messages.mapResultNextGoal(Duration.ofMillis(800), MedalTier.GOLD)))
+        assertThat(render(ResultMessages.medal(MedalTier.GOLD))).isEqualTo("GOLD");
+        assertThat(render(ResultMessages.mapResultNextGoal(Duration.ofMillis(800), MedalTier.GOLD)))
                 .isEqualTo("0.8 s faster for GOLD");
-        assertThat(render(Messages.mapResultSubtitleDnf(23, 35)))
+        assertThat(render(ResultMessages.mapResultSubtitleDnf(23, 35)))
                 .isEqualTo("23 of 35 rings");
     }
 
     @Test
     void everyMedalHasAWordOfItsOwn() {
         assertThat(MedalTier.values()).allSatisfy(tier ->
-                assertThat(render(Messages.medal(tier))).isEqualToIgnoringCase(tier.name()));
+                assertThat(render(ResultMessages.medal(tier))).isEqualToIgnoringCase(tier.name()));
     }
 
     /** The finish medal word is in sentence case, not capitals, so a line reads as a sentence. */
     @Test
     void theFinishMedalWordIsInSentenceCase() {
-        assertThat(render(Messages.medal(MedalTier.FINISH))).isEqualTo("Finish");
+        assertThat(render(ResultMessages.medal(MedalTier.FINISH))).isEqualTo("Finish");
     }
 
     @Test
     void theCupEndsWithATitleAndAStandingsBlock() {
-        assertThat(render(Messages.placeTitle(1))).isEqualTo("Victory!");
-        assertThat(render(Messages.placePoints(420))).isEqualTo("420 points");
-        assertThat(render(Messages.cupHeading(Component.text("test_cup")))).isEqualTo("» test_cup — final standings");
+        assertThat(render(ResultMessages.placeTitle(1))).isEqualTo("Victory!");
+        assertThat(render(ResultMessages.placePoints(420))).isEqualTo("420 points");
+        assertThat(render(ResultMessages.cupHeading(Component.text("test_cup")))).isEqualTo("» test_cup — final standings");
     }
 
     /**
@@ -250,7 +255,7 @@ class MessageBundleTest {
      */
     @Test
     void aDisplayNameReadsTheSameInGermanAsInEnglish() {
-        Component line = Messages.lobbyBoardMap(1, Component.text("Testing Cup"), null);
+        Component line = LobbyMessages.lobbyBoardMap(1, Component.text("Testing Cup"), null);
 
         assertThat(renderIn(line, Locale.US)).contains("Testing Cup");
         assertThat(renderIn(line, Locale.GERMANY)).contains("Testing Cup");
@@ -258,7 +263,7 @@ class MessageBundleTest {
 
     @Test
     void aStandingsRowReadsAsATable() {
-        Component row = Messages.cupRow(2, Messages.racerName("Bob"), 380,
+        Component row = ResultMessages.cupRow(2, RaceMessages.racerName("Bob"), 380,
                 Optional.of(Duration.ofMillis(56_100)), 3, 3, Optional.of(58), 70, false);
 
         assertThat(render(row)).isEqualTo("  2  Bob  ·  380 points  ·  best 0:56.1  ·  3/3 maps  ·  58/70 rings");
@@ -271,7 +276,7 @@ class MessageBundleTest {
      */
     @Test
     void aDepartedRacerWithNoFinishedMapIsStillAReadableRow() {
-        Component row = Messages.cupRow(3, Messages.departed(), 150, Optional.empty(), 0, 3, Optional.empty(), 70, false);
+        Component row = ResultMessages.cupRow(3, RaceMessages.departed(), 150, Optional.empty(), 0, 3, Optional.empty(), 70, false);
 
         assertThat(render(row)).isEqualTo("  3  (left)  ·  150 points  ·  best —  ·  0/3 maps  ·  —/70 rings");
     }
@@ -282,16 +287,16 @@ class MessageBundleTest {
 
     @Test
     void aPlayerWhoJoinsIntoARunningCupIsToldWhatIsHappening() {
-        assertThat(render(Messages.joinedMidCup()))
+        assertThat(render(RaceMessages.joinedMidCup()))
                 .isEqualTo("» A cup is running. You join at the next map.");
     }
 
     @Test
     void theOperatorCommandsAnswerInWords() {
-        assertThat(render(Messages.cupRestarted(Component.text("test_cup"))))
+        assertThat(render(CommandMessages.cupRestarted(Component.text("test_cup"))))
                 .isEqualTo("Cup test_cup restarted, lobby skipped");
-        assertThat(render(Messages.skipTaken())).isEqualTo("Ending the current map on the next tick");
-        assertThat(render(Messages.skipRefused()))
+        assertThat(render(CommandMessages.skipTaken())).isEqualTo("Ending the current map on the next tick");
+        assertThat(render(CommandMessages.skipRefused()))
                 .isEqualTo("Nothing is racing — a skip is not banked for the next map");
     }
 
@@ -303,46 +308,46 @@ class MessageBundleTest {
     @Test
     void noMessageRendersAsARawKeyOrLeavesATagBehind() {
         List<Component> everyMessage = List.of(
-                Messages.flightHud(Duration.ZERO, 0, 35, false),
-                Messages.flightHud(Duration.ZERO, 1, 35, true),
-                Messages.bossBarTitle(1, 1, Component.text("m"), MedalTier.GOLD, Optional.of(Duration.ZERO)),
-                Messages.bossBarTitle(1, 1, Component.text("m"), MedalTier.FINISH, Optional.empty()),
-                Messages.countdownDigit(3),
-                Messages.go(),
-                Messages.mapBanner(1, 1, Component.text("m"), 1, Duration.ofSeconds(1)),
-                Messages.finished(Component.text("m"), Duration.ZERO),
-                Messages.joinedMidCup(),
-                Messages.mapResult(Component.text("m"), 1, 2, MedalTier.GOLD, 3, 6),
-                Messages.mapResultDnf(Component.text("m"), 1, 2, 3),
-                Messages.mapResultNextGoal(Duration.ZERO, MedalTier.GOLD),
-                Messages.mapResultSubtitleDnf(1, 2),
-                Messages.ringMissed(1),
-                Messages.playersJoined(2, 3, 4),
-                Messages.placeTitle(1),
-                Messages.placePoints(2),
-                Messages.cupHeading(Component.text("c")),
-                Messages.cupRow(1, Messages.racerName("n"), 1, Optional.empty(), 1, 1, Optional.empty(), 1, false),
-                Messages.departed(),
-                Messages.medal(MedalTier.DIAMOND),
-                Messages.medal(MedalTier.DNF),
-                Messages.cupRestarted(Component.text("c")),
-                Messages.skipTaken(),
-                Messages.skipRefused(),
-                Messages.statsProfileHeader("Alex"),
-                Messages.statsProfileCups(2),
-                Messages.statsProfileWins(1),
-                Messages.statsProfileMedals(1, 0, 0, 2),
-                Messages.statsProfileFlight(90_000L),
-                Messages.statsProfileBest(Component.text("ridge"), 61_200L),
-                Messages.statsProfileNone("Alex"),
-                Messages.statsUnknownPlayer("Nobody"),
-                Messages.statsLeaderboardHeader(Component.text("ridge")),
-                Messages.statsLeaderboardEntry(1, "Alex", 61_200L),
-                Messages.statsLeaderboardEmpty(Component.text("ridge")),
-                Messages.statsUnknownMap("nowhere"),
-                Messages.statsNotRecorded(),
-                Messages.statsUnavailable(),
-                Messages.statsUsage());
+                HudMessages.flightHud(Duration.ZERO, 0, 35, false),
+                HudMessages.flightHud(Duration.ZERO, 1, 35, true),
+                HudMessages.bossBarTitle(1, 1, Component.text("m"), MedalTier.GOLD, Optional.of(Duration.ZERO)),
+                HudMessages.bossBarTitle(1, 1, Component.text("m"), MedalTier.FINISH, Optional.empty()),
+                RaceMessages.countdownDigit(3),
+                RaceMessages.go(),
+                RaceMessages.mapBanner(1, 1, Component.text("m"), 1, Duration.ofSeconds(1)),
+                RaceMessages.finished(Component.text("m"), Duration.ZERO),
+                RaceMessages.joinedMidCup(),
+                ResultMessages.mapResult(Component.text("m"), 1, 2, MedalTier.GOLD, 3, 6),
+                ResultMessages.mapResultDnf(Component.text("m"), 1, 2, 3),
+                ResultMessages.mapResultNextGoal(Duration.ZERO, MedalTier.GOLD),
+                ResultMessages.mapResultSubtitleDnf(1, 2),
+                RaceMessages.ringMissed(1),
+                LobbyMessages.playersJoined(2, 3, 4),
+                ResultMessages.placeTitle(1),
+                ResultMessages.placePoints(2),
+                ResultMessages.cupHeading(Component.text("c")),
+                ResultMessages.cupRow(1, RaceMessages.racerName("n"), 1, Optional.empty(), 1, 1, Optional.empty(), 1, false),
+                RaceMessages.departed(),
+                ResultMessages.medal(MedalTier.DIAMOND),
+                ResultMessages.medal(MedalTier.DNF),
+                CommandMessages.cupRestarted(Component.text("c")),
+                CommandMessages.skipTaken(),
+                CommandMessages.skipRefused(),
+                StatsMessages.statsProfileHeader("Alex"),
+                StatsMessages.statsProfileCups(2),
+                StatsMessages.statsProfileWins(1),
+                StatsMessages.statsProfileMedals(1, 0, 0, 2),
+                StatsMessages.statsProfileFlight(90_000L),
+                StatsMessages.statsProfileBest(Component.text("ridge"), 61_200L),
+                StatsMessages.statsProfileNone("Alex"),
+                StatsMessages.statsUnknownPlayer("Nobody"),
+                StatsMessages.statsLeaderboardHeader(Component.text("ridge")),
+                StatsMessages.statsLeaderboardEntry(1, "Alex", 61_200L),
+                StatsMessages.statsLeaderboardEmpty(Component.text("ridge")),
+                StatsMessages.statsUnknownMap("nowhere"),
+                StatsMessages.statsNotRecorded(),
+                StatsMessages.statsUnavailable(),
+                StatsMessages.statsUsage());
 
         for (Component message : everyMessage) {
             String rendered = render(message);
@@ -361,13 +366,13 @@ class MessageBundleTest {
 
     @Test
     void theLeaderboardLineShowsRankNameAndTheTimeWithThreeDecimals() {
-        assertThat(render(Messages.statsLeaderboardEntry(1, "Alex", 61_200L)))
+        assertThat(render(StatsMessages.statsLeaderboardEntry(1, "Alex", 61_200L)))
                 .isEqualTo("1. Alex \u00b7 61.200 s");
     }
 
     @Test
     void theFlightLineSplitsTheGlidingTimeIntoHoursMinutesAndSeconds() {
-        assertThat(render(Messages.statsProfileFlight(3_723_400L)))
+        assertThat(render(StatsMessages.statsProfileFlight(3_723_400L)))
                 .isEqualTo("Flight time: 1 h 2 min 3 s");
     }
 

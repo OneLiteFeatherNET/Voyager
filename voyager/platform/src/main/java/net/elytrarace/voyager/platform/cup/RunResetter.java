@@ -8,7 +8,7 @@ import net.elytrarace.voyager.platform.flight.FireworkBoostTracker;
 import net.elytrarace.voyager.platform.flight.Racers;
 import net.elytrarace.voyager.platform.hud.RaceFeedback;
 import net.elytrarace.voyager.platform.tick.FlightTickDriver;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.RaceMessages;
 import net.elytrarace.voyager.race.reset.ResetCause;
 import net.elytrarace.voyager.race.reset.ResetPlan;
 import net.minestom.server.entity.Player;
@@ -86,8 +86,8 @@ public final class RunResetter {
         VelocityExit.send(racer, Vec3.ZERO);
         RaceFeedback.reset(
                 racer,
-                Messages.resetTitle(plan.cause() == ResetCause.OUT_OF_BOUNDS),
-                Messages.resetSubtitle(plan.targetRing()));
+                RaceMessages.resetTitle(plan.cause() == ResetCause.OUT_OF_BOUNDS),
+                RaceMessages.resetSubtitle(plan.targetRing()));
     }
 
     /** The point a checkpoint reset starts from: behind the centre along {@code normal}, and above it. */
