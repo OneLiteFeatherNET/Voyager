@@ -31,7 +31,7 @@ dependencies {
     // Same reasoning as voyager-platform's line: Minestom and falco-anvil both put slf4j-api on the
     // runtime classpath and neither exposes it for compilation, so a module that logs needs it
     // compileOnly. A second pin is not a second version — it is the one Minestom already resolves.
-    compileOnly("org.slf4j:slf4j-api:2.0.19")
+    compileOnly("org.slf4j:slf4j-api:2.0.20")
 
     // The composition root is the one module that has to answer "what happens when something logs".
     // Log4j2 as the slf4j 2.x provider, exactly as legacy/server/build.gradle.kts does for the tree being
@@ -59,7 +59,7 @@ dependencies {
     testImplementation(libs.log4j2.core)
 
     // Reads the shipped map files as JSON text (ShippedGuideParticleTest). The same pin voyager-platform uses.
-    testImplementation("com.google.code.gson:gson:2.14.0")
+    testImplementation("com.google.code.gson:gson:2.15.0")
 }
 
 // The LuckPerms loader stays off the test class path, as in Cygnus: the boot tests must see LuckPerms absent, and the
@@ -342,8 +342,3 @@ tasks.register<JavaExec>("runServer") {
     args(host.get(), port.get())
 }
 
-// The artifact keeps the name it had before the module moved under voyager/: the project name is now the
-// last path segment alone, so the base name is pinned rather than left to derive "server".
-base {
-    archivesName = "voyager-server"
-}

@@ -1,7 +1,8 @@
 package net.elytrarace.voyager.platform.hud;
 
 import net.elytrarace.voyager.platform.text.DisplayName;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.HudMessages;
+import net.elytrarace.voyager.platform.text.RaceMessages;
 import net.elytrarace.voyager.platform.text.Palette;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
@@ -111,10 +112,10 @@ public final class RaceHud {
         updateBar(racer, state);
         MissedRing skipped = missed.get(racer.getUuid());
         if (skipped != null && missedLineShowing(state.gameTick(), skipped.shownAtGameTick())) {
-            racer.sendActionBar(Messages.ringMissed(skipped.ringNumber()));
+            racer.sendActionBar(RaceMessages.ringMissed(skipped.ringNumber()));
             return;
         }
-        racer.sendActionBar(Messages.flightHud(
+        racer.sendActionBar(HudMessages.flightHud(
                 state.elapsed(), state.ringsPassed(), state.ringCount(), flashing(state)));
     }
 
@@ -132,7 +133,7 @@ public final class RaceHud {
     public void missedRing(Player racer, int ringNumber, int gameTick) {
         missed.put(racer.getUuid(), new MissedRing(ringNumber, gameTick));
         RaceFeedback.ringMissed(racer);
-        racer.sendActionBar(Messages.ringMissed(ringNumber));
+        racer.sendActionBar(RaceMessages.ringMissed(ringNumber));
     }
 
     /**
@@ -225,7 +226,7 @@ public final class RaceHud {
     }
 
     private void updateBar(Player racer, HudState state) {
-        Component title = Messages.bossBarTitle(
+        Component title = HudMessages.bossBarTitle(
                 state.mapNumber(), state.mapCount(), DisplayName.component(state.mapKey(), state.mapName()),
                 state.outlook().tier(), state.outlook().untilLost());
         apply(racer, title, fill(state.ringsPassed(), state.ringCount()));

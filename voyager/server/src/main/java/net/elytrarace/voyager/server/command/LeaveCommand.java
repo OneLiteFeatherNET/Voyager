@@ -1,7 +1,7 @@
 package net.elytrarace.voyager.server.command;
 
 import net.elytrarace.voyager.platform.lobby.WaitingRoom;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.LobbyMessages;
 import net.minestom.server.command.builder.Command;
 import net.minestom.server.entity.Player;
 
@@ -23,7 +23,7 @@ public final class LeaveCommand extends Command {
             if (sender instanceof Player racer && room.leaveToHub(racer)) {
                 return;
             }
-            sender.sendMessage(Messages.leaveRefused());
+            sender.sendMessage(LobbyMessages.leaveRefused());
         });
     }
 }

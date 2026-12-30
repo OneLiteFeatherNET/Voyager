@@ -16,7 +16,7 @@ import net.elytrarace.voyager.api.mapsetup.exception.WorldImportRefusedException
 import net.elytrarace.voyager.api.permission.PermissionNode;
 import net.elytrarace.voyager.api.permission.PermissionPolicy;
 import net.elytrarace.voyager.api.permission.PermissionSubject;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.CommandMessages;
 import net.elytrarace.voyager.platform.text.SetupMessages;
 import net.elytrarace.voyager.setup.mapsetup.DraftEditor;
 import net.elytrarace.voyager.setup.mapsetup.ImportGuard;
@@ -76,7 +76,7 @@ public final class ImportCommand {
     public void run(PermissionSubject sender, String folder, String rawId, Consumer<Component> reply) {
         if (!policy.allows(sender, PermissionNode.VOYAGER_SETUP_USE)
                 || !policy.allows(sender, PermissionNode.VOYAGER_SETUP_IMPORT)) {
-            reply.accept(Messages.commandDenied());
+            reply.accept(CommandMessages.commandDenied());
             return;
         }
         MapId id;

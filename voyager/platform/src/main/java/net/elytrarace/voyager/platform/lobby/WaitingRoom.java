@@ -9,7 +9,8 @@ import net.elytrarace.voyager.platform.handoff.HubHandoff;
 import net.elytrarace.voyager.platform.lobby.items.LobbyItems;
 import net.elytrarace.voyager.platform.lobby.sound.LobbyCountdownSounds;
 import net.elytrarace.voyager.platform.rotation.CupRotationDriver;
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.LobbyMessages;
+import net.elytrarace.voyager.platform.text.RaceMessages;
 import net.elytrarace.voyager.race.flow.StartGate;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
@@ -196,11 +197,11 @@ public final class WaitingRoom {
         JoinBurst.Outcome outcome = joins.join(gameTicks, racer.getUsername());
         announceBurst(outcome.flushed(), online);
         if (outcome.sendNow()) {
-            online.forEach(other -> other.sendMessage(Messages.playerJoined(racer.getUsername(), online.size(), maximum)));
+            online.forEach(other -> other.sendMessage(LobbyMessages.playerJoined(racer.getUsername(), online.size(), maximum)));
         }
         StartGate.Situation situation = session.situation(StartGate.COMMIT_WINDOW);
         if (situation == StartGate.Situation.RUNNING) {
-            racer.sendMessage(Messages.joinedMidCup());
+            racer.sendMessage(RaceMessages.joinedMidCup());
         } else {
             // The soft sound marks the join for the racers already waiting, and never for the racer who joined.
             online.stream()
@@ -296,7 +297,7 @@ public final class WaitingRoom {
             }
             case CANCEL_COUNTDOWN -> {
                 session.disarm(waitingPlace(), waitingSpot());
-                online.forEach(racer -> racer.sendMessage(Messages.lobbyCancelled(count, minimum)));
+                online.forEach(racer -> racer.sendMessage(LobbyMessages.lobbyCancelled(count, minimum)));
             }
             case ABORT_CUP -> {
                 session.abort();
@@ -361,8 +362,8 @@ public final class WaitingRoom {
             return;
         }
         Component line = names.size() == 1
-                ? Messages.playerJoined(names.getFirst(), online.size(), maximum)
-                : Messages.playersJoined(names.size(), online.size(), maximum);
+                ? LobbyMessages.playerJoined(names.getFirst(), online.size(), maximum)
+                : LobbyMessages.playersJoined(names.size(), online.size(), maximum);
         online.forEach(other -> other.sendMessage(line));
     }
 
@@ -446,9 +447,9 @@ public final class WaitingRoom {
      */
     private @Nullable Component actionBar(StartGate.Situation situation, int count) {
         return switch (situation) {
-            case WAITING -> Messages.lobbyActionBarWaiting(Math.max(1, minimum - count));
-            case COUNTDOWN -> Messages.lobbyActionBarCountdown(session.lobbyRemaining());
-            case COMMITTED -> lobby != null ? Messages.lobbyActionBarCountdown(session.lobbyRemaining()) : null;
+            case WAITING -> LobbyMessages.lobbyActionBarWaiting(Math.max(1, minimum - count));
+            case COUNTDOWN -> LobbyMessages.lobbyActionBarCountdown(session.lobbyRemaining());
+            case COMMITTED -> lobby != null ? LobbyMessages.lobbyActionBarCountdown(session.lobbyRemaining()) : null;
             case RUNNING -> null;
         };
     }

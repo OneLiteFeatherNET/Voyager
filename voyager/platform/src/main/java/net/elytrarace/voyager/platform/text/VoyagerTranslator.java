@@ -37,7 +37,7 @@ import java.util.Set;
  * <h2>What it is for</h2>
  *
  * <p>Every user-facing string leaves the code. A call site builds a {@code Component.translatable}
- * (through {@link Messages}, which is the only place that names a key) and Minestom renders it on the
+ * (through the {@code *Messages} classes, the only places that name a key) and Minestom renders it on the
  * way out, per connection, in that player's locale. {@link #install()} is only half the wiring:
  * {@code PlayerSocketConnection.writePacketSync} gates the whole translation path on
  * {@code ServerFlag.AUTOMATIC_COMPONENT_TRANSLATION}, whose system property

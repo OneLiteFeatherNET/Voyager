@@ -1,6 +1,6 @@
 package net.elytrarace.voyager.platform.lobby;
 
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.LobbyMessages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TranslatableComponent;
 import net.minestom.server.coordinate.Pos;
@@ -29,7 +29,7 @@ class LobbyHudTest {
         Player racer = env.createPlayer(lobby, new Pos(0, 60, 0));
         LobbyHud hud = new LobbyHud();
 
-        hud.update(racer, lobby, Messages.lobbyActionBarWaiting(1), 0, 0.0f);
+        hud.update(racer, lobby, LobbyMessages.lobbyActionBarWaiting(1), 0, 0.0f);
 
         assertThat(keyOf(hud.actionBarOf(racer.getUuid()).orElseThrow()))
                 .as("one racer short uses the singular key, so the line reads 'Need 1 more player'")
@@ -42,7 +42,7 @@ class LobbyHudTest {
         Player racer = env.createPlayer(lobby, new Pos(0, 60, 0));
         LobbyHud hud = new LobbyHud();
 
-        hud.update(racer, lobby, Messages.lobbyActionBarCountdown(Duration.ofSeconds(10)), 10, 0.5f);
+        hud.update(racer, lobby, LobbyMessages.lobbyActionBarCountdown(Duration.ofSeconds(10)), 10, 0.5f);
 
         assertThat(racer.getLevel()).as("ten seconds left reads as level 10").isEqualTo(10);
         assertThat(racer.getExp()).as("half of a twenty second lobby is half the bar").isEqualTo(0.5f);
@@ -53,7 +53,7 @@ class LobbyHudTest {
         Instance lobby = env.createFlatInstance();
         Player racer = env.createPlayer(lobby, new Pos(0, 60, 0));
         LobbyHud hud = new LobbyHud();
-        hud.update(racer, lobby, Messages.lobbyActionBarCountdown(Duration.ofSeconds(11)), 11, 0.55f);
+        hud.update(racer, lobby, LobbyMessages.lobbyActionBarCountdown(Duration.ofSeconds(11)), 11, 0.55f);
 
         hud.hide(racer);
 
@@ -67,9 +67,9 @@ class LobbyHudTest {
         Instance lobby = env.createFlatInstance();
         Player racer = env.createPlayer(lobby, new Pos(0, 60, 0));
         LobbyHud hud = new LobbyHud();
-        hud.update(racer, lobby, Messages.lobbyActionBarWaiting(1), 0, 0.0f);
+        hud.update(racer, lobby, LobbyMessages.lobbyActionBarWaiting(1), 0, 0.0f);
 
-        assertThat(hud.update(racer, lobby, Messages.lobbyActionBarWaiting(1), 0, 0.0f))
+        assertThat(hud.update(racer, lobby, LobbyMessages.lobbyActionBarWaiting(1), 0, 0.0f))
                 .as("the same line and the same bar are not sent again")
                 .isFalse();
     }
@@ -80,10 +80,10 @@ class LobbyHudTest {
         Instance firstMap = env.createFlatInstance();
         Player racer = env.createPlayer(lobby, new Pos(0, 60, 0));
         LobbyHud hud = new LobbyHud();
-        hud.update(racer, lobby, Messages.lobbyActionBarWaiting(1), 0, 0.0f);
+        hud.update(racer, lobby, LobbyMessages.lobbyActionBarWaiting(1), 0, 0.0f);
 
         racer.setInstance(firstMap, new Pos(0, 60, 0)).join();
-        hud.update(racer, lobby, Messages.lobbyActionBarWaiting(1), 0, 0.0f);
+        hud.update(racer, lobby, LobbyMessages.lobbyActionBarWaiting(1), 0, 0.0f);
 
         assertThat(hud.actionBarOf(racer.getUuid())).isEmpty();
     }

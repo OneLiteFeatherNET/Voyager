@@ -44,7 +44,3 @@ tasks.compileJava {
     options.compilerArgs.add("-Aminestom.extension.version=${project.version}")
 }
 
-// The jar keeps the name the node's extensions/ folder expects: voyager-cloudnet-bridge-<version>.jar.
-base {
-    archivesName = "voyager-cloudnet-bridge"
-}

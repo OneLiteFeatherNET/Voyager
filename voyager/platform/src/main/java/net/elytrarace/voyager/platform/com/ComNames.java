@@ -1,6 +1,6 @@
 package net.elytrarace.voyager.platform.com;
 
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.RaceMessages;
 import net.elytrarace.voyager.race.com.ComSeat;
 import net.kyori.adventure.text.Component;
 
@@ -39,7 +39,7 @@ public final class ComNames {
      * @return the translation of {@code COM n}, where n counts the computer racers from one
      */
     public static Component displayNameOf(ComSeat seat) {
-        return Messages.computerRacerName(seat.index() + 1);
+        return RaceMessages.computerRacerName(seat.index() + 1);
     }
 
     /**

@@ -1,6 +1,6 @@
 package net.elytrarace.voyager.server.tutorial;
 
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.TutorialMessages;
 import net.elytrarace.voyager.platform.text.VoyagerTranslator;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>A translation key that has no value in a locale renders as the dotted key itself, and a value that still holds
  * MiniMessage or MessageFormat syntax renders the syntax. Both reach a racer as visible junk, so each text is rendered
- * through {@link Messages} with the arguments a page really gets, and read back. The shipped bundle is installed for
+ * through {@link net.elytrarace.voyager.platform.text.TutorialMessages} with the arguments a page really gets, and read back. The shipped bundle is installed for
  * each test and removed after it.
  */
 class TutorialTextTest {
@@ -70,7 +70,7 @@ class TutorialTextTest {
         Locale locale = Locale.forLanguageTag(tag.replace('_', '-'));
 
         String title = PlainTextComponentSerializer.plainText()
-                .serialize(GlobalTranslator.render(Messages.tutorialCupTitle(CUP_NAME), locale));
+                .serialize(GlobalTranslator.render(TutorialMessages.tutorialCupTitle(CUP_NAME), locale));
 
         assertThat(title).as("the cup page's title in %s".formatted(tag)).contains("Alpha Cup");
     }
@@ -79,15 +79,15 @@ class TutorialTextTest {
     private static Map<String, Component> tutorialTexts() {
         Map<String, Component> texts = new LinkedHashMap<>();
         for (int page = 1; page <= 5; page++) {
-            texts.put("page %d title".formatted(page), Messages.tutorialPageTitle(page));
-            texts.put("page %d body".formatted(page), Messages.tutorialPageBody(page));
+            texts.put("page %d title".formatted(page), TutorialMessages.tutorialPageTitle(page));
+            texts.put("page %d body".formatted(page), TutorialMessages.tutorialPageBody(page));
         }
-        texts.put("page 6 title", Messages.tutorialCupTitle(CUP_NAME));
-        texts.put("page 6 body", Messages.tutorialCupBody(CUP_LINES));
-        texts.put("page 6 authors", Messages.tutorialCupAuthors("Ann"));
-        texts.put("Back button", Messages.tutorialBack());
-        texts.put("Next button", Messages.tutorialNext());
-        texts.put("Close button", Messages.tutorialClose());
+        texts.put("page 6 title", TutorialMessages.tutorialCupTitle(CUP_NAME));
+        texts.put("page 6 body", TutorialMessages.tutorialCupBody(CUP_LINES));
+        texts.put("page 6 authors", TutorialMessages.tutorialCupAuthors("Ann"));
+        texts.put("Back button", TutorialMessages.tutorialBack());
+        texts.put("Next button", TutorialMessages.tutorialNext());
+        texts.put("Close button", TutorialMessages.tutorialClose());
         return texts;
     }
 

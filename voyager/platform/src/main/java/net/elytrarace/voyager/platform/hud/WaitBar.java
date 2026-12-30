@@ -1,6 +1,6 @@
 package net.elytrarace.voyager.platform.hud;
 
-import net.elytrarace.voyager.platform.text.Messages;
+import net.elytrarace.voyager.platform.text.HudMessages;
 import net.elytrarace.voyager.race.flow.RacePhase;
 import net.elytrarace.voyager.race.flow.RaceState;
 import net.elytrarace.voyager.race.flow.RaceTimings;
@@ -46,7 +46,7 @@ public record WaitBar(Component title, float progress) {
         }
         long seconds = SecondsUntilGo.wholeSecondsUp(SecondsUntilGo.remaining(state, timings));
         float progress = (float) SecondsUntilGo.fractionPassed(state, timings);
-        return Optional.of(new WaitBar(Messages.waitBossBarNext(seconds), progress));
+        return Optional.of(new WaitBar(HudMessages.waitBossBarNext(seconds), progress));
     }
 
     /**
@@ -55,6 +55,6 @@ public record WaitBar(Component title, float progress) {
      * @param racers how many racers are still on the previous map
      */
     public static WaitBar waiting(int racers) {
-        return new WaitBar(Messages.waitBossBarWaiting(racers), 0f);
+        return new WaitBar(HudMessages.waitBossBarWaiting(racers), 0f);
     }
 }
