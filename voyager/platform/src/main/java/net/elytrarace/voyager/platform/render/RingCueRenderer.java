@@ -10,13 +10,11 @@ import net.minestom.server.entity.Player;
 import net.minestom.server.network.packet.server.SendablePacket;
 import net.minestom.server.network.packet.server.play.ParticlePacket;
 import net.minestom.server.particle.Particle;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.function.BiFunction;
 
 /**
  * Draws one racer the cue of each ring ahead of them that is not a plain ring: its outline, in the particle of its type.
@@ -44,17 +42,19 @@ public final class RingCueRenderer {
     /** Ticks between two redraws: half the shortest life of the shortest-lived look. See {@link RingCueStyle}. */
     static final int REFRESH_TICKS = 6;
 
-    /** Keyed by the ring's value, so a reloaded map that moved a ring gets a new outline. */
-    private final Map<Ring, List<Vec3>> outlines = new HashMap<>();
+    private final RingOutlineSource source;
 
-    private final BiFunction<Ring, Integer, List<Vec3>> outline;
+    /** The map {@link #outlines} belongs to, or null before the first redraw. */
+    private @Nullable MapDefinition outlinedMap;
+
+    /** One outline per ring of {@link #outlinedMap}, by ring position; empty for a ring with no cue. */
+    private List<List<Vec3>> outlines = List.of();
 
     /**
-     * @param outline the points of a ring's outline, given the ring and how many points to return. It is handed in
-     *     because the drawing packages of the platform do not depend on the race module.
+     * @param source the points of a ring's outline
      */
-    public RingCueRenderer(BiFunction<Ring, Integer, List<Vec3>> outline) {
-        this.outline = outline;
+    public RingCueRenderer(RingOutlineSource source) {
+        this.source = source;
     }
 
     /** One point of one ring's cue. */
@@ -85,6 +85,7 @@ public final class RingCueRenderer {
 
     /** The points a racer at {@code racerAt} with {@code passedCount} rings passed is sent on one redraw. */
     List<CuePoint> cuePoints(MapDefinition map, int passedCount, Vec3 racerAt) {
+        List<List<Vec3>> current = outlinesOf(map);
         List<CuePoint> points = new ArrayList<>();
         for (int index = Math.max(passedCount, 0); index < map.rings().size(); index++) {
             Ring ring = map.rings().get(index);
@@ -92,13 +93,29 @@ public final class RingCueRenderer {
             if (style.isEmpty()) {
                 continue;
             }
-            for (Vec3 point : outlines.computeIfAbsent(ring, key -> outline.apply(key, POINTS_PER_RING))) {
+            for (Vec3 point : current.get(index)) {
                 if (point.distanceTo(racerAt) <= REACH_BLOCKS) {
                     points.add(new CuePoint(index, style.get().particle(), point));
                 }
             }
         }
         return points;
+    }
+
+    /**
+     * The outlines of the map being raced. Only one map is held, so a map change or a reloaded catalogue leaves nothing
+     * behind. Compared by identity: every racer of a tick is handed the same instance.
+     */
+    private List<List<Vec3>> outlinesOf(MapDefinition map) {
+        if (map != outlinedMap) {
+            outlines = map.rings().stream()
+                    .map(ring -> RingCueStyle.of(ring.type()).isPresent()
+                            ? source.points(ring, POINTS_PER_RING)
+                            : List.<Vec3>of())
+                    .toList();
+            outlinedMap = map;
+        }
+        return outlines;
     }
 
     /**

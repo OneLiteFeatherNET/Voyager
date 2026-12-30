@@ -19,11 +19,12 @@ import net.minestom.testing.TestConnection;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -41,28 +42,50 @@ class RingCueBudgetTest {
     private static final int RACERS = 16;
     private static final int SECONDS = 3;
 
+    /** The line's own figures, which leave the reserve the cues are measured against. */
+    @Test
+    void theLineAloneSendsTheMeasuredNumberOfPackets(Env env) {
+        List<Long> line = packetsPerSecond(env, true, false, 0);
+
+        assertThat(line.stream().mapToLong(Long::longValue).max().orElseThrow())
+                .as("line packets per second to the worst racer, %s", line)
+                .isEqualTo(1_793);
+        assertThat(line.stream().mapToLong(Long::longValue).sum())
+                .as("line packets per second in total, %s", line)
+                .isEqualTo(16_324);
+    }
+
+    /**
+     * Every racer's figure is named, so a racer who stops being sent cues fails the test. A racer with no cued ring
+     * within reach is sent none.
+     */
     @Test
     void theCuesStayInsideTheReserveTheLineLeaves(Env env) {
-        List<Long> cues = packetsPerSecond(env, false, 1);
+        List<Long> cues = packetsPerSecond(env, false, true, 1);
 
+        assertThat(cues).as("cue packets per second per racer").containsExactly(106L, 53L, 183L, 160L, 106L, 0L, 160L, 193L, 160L, 106L, 53L, 53L, 106L, 53L, 106L, 53L);
         assertThat(cues).as("cue packets per second per racer").allMatch(sent -> sent <= 300);
         assertThat(cues.stream().mapToLong(Long::longValue).sum())
                 .as("cue packets per second in total, per racer %s", cues)
-                .isPositive()
                 .isLessThanOrEqualTo(14_900);
     }
 
+    /** The worst racer was measured at 1,976; the band's lower end fails a run in which packets went missing. */
     @Test
     void theLineAndTheCuesTogetherStayInsideTheBudget(Env env) {
-        List<Long> both = packetsPerSecond(env, true, 0);
+        List<Long> both = packetsPerSecond(env, true, true, 0);
 
-        assertThat(both).as("line and cue packets per second per racer").allMatch(sent -> sent <= 2_000);
+        assertThat(both).as("line and cue packets per second per racer")
+                .allSatisfy(sent -> assertThat(sent).isPositive().isLessThanOrEqualTo(2_000));
+        assertThat(both.stream().mapToLong(Long::longValue).max().orElseThrow())
+                .as("line and cue packets per second to the worst racer, %s", both)
+                .isBetween(1_900L, 2_000L);
         assertThat(both.stream().mapToLong(Long::longValue).sum())
                 .as("line and cue packets per second in total, per racer %s", both)
                 .isLessThanOrEqualTo(30_000);
     }
 
-    private static List<Long> packetsPerSecond(Env env, boolean withLine, int missed) {
+    private static List<Long> packetsPerSecond(Env env, boolean withLine, boolean withCues, int missed) {
         MapDefinition shipped = readShippedCourse();
         int step = (shipped.rings().size() - 1) / RACERS;
         Instance instance = env.createFlatInstance();
@@ -85,7 +108,9 @@ class RingCueBudgetTest {
                 if (withLine) {
                     line.render(players.get(i), shipped, passed, tick);
                 }
-                cues.render(players.get(i), shipped, passed, tick);
+                if (withCues) {
+                    cues.render(players.get(i), shipped, passed, tick);
+                }
             }
         }
         return incoming.stream().map(packets -> (long) packets.collect().size() / SECONDS).toList();
@@ -99,15 +124,17 @@ class RingCueBudgetTest {
     }
 
     private static MapDefinition readShippedCourse() {
-        try {
-            Path file = Path.of("..", "server", "src", "main", "resources", "maps", "blue_and_red.json");
+        try (InputStream file = Objects.requireNonNull(
+                RingCueBudgetTest.class.getResourceAsStream("/budget/blue_and_red.json"),
+                "the build copies the shipped course onto the test classpath")) {
             Gson gson = new GsonBuilder()
                     .registerTypeAdapter(Vec3.class, new Vec3Adapter())
                     .registerTypeAdapter(MapDefinition.class, new MapDefinitionAdapter())
                     .create();
-            return gson.fromJson(JsonParser.parseString(Files.readString(file)), MapDefinition.class);
+            return gson.fromJson(JsonParser.parseString(new String(file.readAllBytes(), StandardCharsets.UTF_8)),
+                    MapDefinition.class);
         } catch (IOException e) {
-            throw new UncheckedIOException("the shipped map must be readable from the platform tests", e);
+            throw new UncheckedIOException("the shipped course must be readable from the test classpath", e);
         }
     }
 }

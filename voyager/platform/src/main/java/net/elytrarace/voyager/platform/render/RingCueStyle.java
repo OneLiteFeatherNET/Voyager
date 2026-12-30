@@ -8,7 +8,8 @@ import java.util.Optional;
 /**
  * What the cue of a ring type looks like. The one place that says so.
  *
- * <p>The shortest lives are read from the decompiled 26.2 client, package {@code net.minecraft.client.particle}:
+ * <p>The shortest lives are read from the decompiled Minecraft 26.2 client, package {@code net.minecraft.client.particle}
+ * (see {@code docs/reference/particle-lifetimes-26.2.md}):
  *
  * <ul>
  *   <li>{@code FLAME}: {@code RisingParticle}, {@code (int) (8.0 / (random * 0.8 + 0.2)) + 4}, at least 12 ticks.</li>
@@ -20,8 +21,8 @@ import java.util.Optional;
  *
  * <p>{@code CHECKPOINT} is not {@code COMPOSTER}, which the old server used. {@code ComposterFillProvider} overrides
  * the life to {@code 3 + nextInt(5)}, 3 to 7 ticks, which would need a redraw every tick and leave two points per ring
- * inside the cost of one ring. {@code HAPPY_VILLAGER} is the same class, sprite ({@code minecraft:glint}) and white
- * tint; only the life differs.
+ * inside the cost of one ring. {@code HAPPY_VILLAGER} is the same class with the same sprite, {@code minecraft:glint},
+ * whose green neither of the two recolours, so a racer sees the same green glint; only the life differs.
  *
  * @param particle the particle every point of the cue is drawn with
  * @param shortestLifeTicks the shortest time that particle stays on a client

@@ -97,6 +97,14 @@ dependencies {
 // The only reliable way to set it is a JVM's own startup arguments, which only a dedicated forked
 // test task can guarantee, so that one test class runs here instead of in the default `test` task
 // — which stays on Minestom's default 20 TPS, matching every other test's exactness assertions.
+// The shipped course the ring cue budget is measured on, copied onto the test classpath so that the test opens no
+// path outside its module. Copied at build time, not committed here, so it cannot drift from the file the server ships.
+tasks.processTestResources {
+    from(rootProject.file("voyager/server/src/main/resources/maps/blue_and_red.json")) {
+        into("budget")
+    }
+}
+
 tasks.test {
     // VelocityExitTest creates a real Player through Minestom's test environment. Without this,
     // ConnectionManager.createPlayer's `assert ServerFlag.INSIDE_TEST || ...isVirtual()` fails —

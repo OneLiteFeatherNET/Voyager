@@ -124,6 +124,26 @@ class RingCueRendererTest {
                 .isLessThanOrEqualTo(320.0 / 6);
     }
 
+    /** The cache holds one map: going back to an earlier map computes its outlines again. */
+    @Test
+    void keepsTheOutlinesOfTheCurrentMapOnly() {
+        List<Ring> computed = new java.util.ArrayList<>();
+        RingCueRenderer counting = new RingCueRenderer((ring, count) -> {
+            computed.add(ring);
+            return RingOutline.points(ring, count);
+        });
+        MapDefinition first = course(RingType.BOOST);
+        MapDefinition second = course(RingType.SLOW);
+
+        counting.cuePoints(first, 0, NEAR_START);
+        counting.cuePoints(first, 0, NEAR_START);
+        counting.cuePoints(second, 0, NEAR_START);
+        counting.cuePoints(first, 0, NEAR_START);
+
+        assertThat(computed).extracting(Ring::type)
+                .containsExactly(RingType.BOOST, RingType.SLOW, RingType.BOOST);
+    }
+
     private List<Integer> ringsShown(int passedCount, Vec3 racerAt) {
         return renderer.cuePoints(COURSE, passedCount, racerAt).stream()
                 .map(RingCueRenderer.CuePoint::ringIndex)
