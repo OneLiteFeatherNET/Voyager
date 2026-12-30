@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.LongSupplier;
 
 /**
  * The chunk loads an instance has started and not yet finished.
@@ -24,6 +25,22 @@ import java.util.concurrent.TimeoutException;
 final class InFlightChunkLoads {
 
     private final Set<CompletableFuture<?>> pending = ConcurrentHashMap.newKeySet();
+
+    /** The monotonic time source the wait's bound is measured on, in nanoseconds. */
+    private final LongSupplier nanoTime;
+
+    /** Uses the system's monotonic clock, which is what every production caller wants. */
+    InFlightChunkLoads() {
+        this(System::nanoTime);
+    }
+
+    /**
+     * @param nanoTime the monotonic time source the bound is measured on, in nanoseconds; {@code System::nanoTime}
+     *                 in production, a counter the test moves itself in tests
+     */
+    InFlightChunkLoads(LongSupplier nanoTime) {
+        this.nanoTime = nanoTime;
+    }
 
     /**
      * Records a load as in flight until it completes.
@@ -46,13 +63,13 @@ final class InFlightChunkLoads {
      *         waiting thread was interrupted
      */
     boolean awaitQuiet(Duration bound) {
-        long deadline = System.nanoTime() + bound.toNanos();
+        long deadline = nanoTime.getAsLong() + bound.toNanos();
         while (true) {
             List<CompletableFuture<?>> snapshot = List.copyOf(pending);
             if (snapshot.isEmpty()) {
                 return true;
             }
-            long remaining = deadline - System.nanoTime();
+            long remaining = deadline - nanoTime.getAsLong();
             if (remaining <= 0) {
                 return false;
             }
