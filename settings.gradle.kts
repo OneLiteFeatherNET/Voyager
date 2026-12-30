@@ -11,7 +11,7 @@ dependencyResolutionManagement {
             version("flyway", "12.11.0")
             version("jetbrains-annotations", "26.1.0")
             version("archunit", "1.5.1")
-            version("shadow", "9.4.3")
+            version("shadow", "9.5.0")
             version("plugin-yml", "0.6.0")
 
             // OneLiteFeather Libraries (via aonyx-bom)
