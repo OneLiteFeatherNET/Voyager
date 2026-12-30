@@ -13,8 +13,9 @@ and changes nothing in the race.
 
 WHILE a racer has an unfinished run on a map, THE SYSTEM SHALL draw that racer the cue of every ring of type `BOOST`, `SLOW` or
 `CHECKPOINT` whose index is at least the racer's passed count and that lies within the cue reach of the racer. THE SYSTEM SHALL
-send the cue to that racer only. THE SYSTEM SHALL NOT draw the cue of a ring whose index is below the racer's passed count, and
-SHALL NOT fade it.
+send the cue to that racer only. THE SYSTEM SHALL NOT send cue points of a ring whose index is below the racer's passed count,
+and SHALL NOT fade it. Points already sent stay in the client until their particle's life ends (up to about 5 seconds); "not
+drawn" means no further packets are sent.
 
 #### Scenario: Upcoming BOOST ring in reach
 - **WHEN** a racer has passed two rings of a map and ring 5, a BOOST ring, is within the cue reach of the racer
@@ -78,7 +79,7 @@ racer can tell the three apart from the cue alone. THE SYSTEM SHALL keep the loo
 
 #### Scenario: Three different looks
 - **WHEN** a BOOST, a SLOW and a CHECKPOINT ring are drawn
-- **THEN** their looks are pairwise different: `FLAME` for BOOST, `SNOWFLAKE` for SLOW and `COMPOSTER` for CHECKPOINT
+- **THEN** their looks are pairwise different: `FLAME` for BOOST, `SNOWFLAKE` for SLOW and `HAPPY_VILLAGER` for CHECKPOINT
 
 #### Scenario: Same look on two maps
 - **WHEN** two maps each hold a BOOST ring
@@ -86,13 +87,13 @@ racer can tell the three apart from the cue alone. THE SYSTEM SHALL keep the loo
 
 #### Scenario: Look is not the racing line's
 - **WHEN** a CHECKPOINT ring lies on the racing line of a map that uses `END_ROD`
-- **THEN** the ring's `COMPOSTER` look is distinguishable from the racing line's `END_ROD` dots
+- **THEN** the ring's `HAPPY_VILLAGER` look is distinguishable from the racing line's `END_ROD` dots
 
 ### Requirement: Far rings are not sent
 **Priority:** MoSCoW Must
 
 THE SYSTEM SHALL NOT send a cue point to a racer when the point is farther from that racer than the cue reach. The cue reach
-SHALL be 128 blocks, below the 160 blocks of the racing line (`race/racing-line-display`).
+SHALL be 120 blocks, below the 160 blocks of the racing line (`race/racing-line-display`).
 
 #### Scenario: Ring beyond the reach
 - **WHEN** a BOOST ring has every point farther from the racer than the cue reach
@@ -102,9 +103,9 @@ SHALL be 128 blocks, below the 160 blocks of the racing line (`race/racing-line-
 - **WHEN** some points of a ring are within the cue reach and others are not
 - **THEN** only the points within the reach are sent
 
-#### Scenario: Point at exactly 128 blocks
-- **WHEN** a point of a ring lies exactly 128 blocks from the racer
-- **THEN** that point is sent, and a point farther than 128 blocks is not
+#### Scenario: Point at exactly 120 blocks
+- **WHEN** a point of a ring lies exactly 120 blocks from the racer
+- **THEN** that point is sent, and a point farther than 120 blocks is not
 
 ### Requirement: The cue is redrawn often enough to show no gap, within the cost rule
 **Priority:** MoSCoW Must
@@ -123,7 +124,7 @@ shorter interval, THEN THE SYSTEM SHALL lower the points or the reach, and SHALL
   reach are lowered until the rule holds
 
 #### Scenario: Particle lives are read from vanilla
-- **WHEN** the refresh of `FLAME`, `SNOWFLAKE` and `COMPOSTER` is chosen
+- **WHEN** the refresh of `FLAME`, `SNOWFLAKE` and `HAPPY_VILLAGER` is chosen
 - **THEN** it follows the shortest life of each particle as read from decompiled vanilla, not an assumed value
 
 ### Requirement: The cue is drawn for every racer's client setting
@@ -150,14 +151,16 @@ reach or its refresh. THE SYSTEM SHALL NOT use a cue point to decide whether a r
 **Priority:** MoSCoW Must
 
 THE SYSTEM SHALL keep, for the shipped 35-ring map with sixteen racers, the particle packets of the racing line and of the ring
-cues together at most 30,000 per second in total and at most 2,000 per second for one racer. The limits are the owner's of
+cues together at most 30,000 per second in total and at most 2,000 per second for one racer with no missed ring; whether the
+per-racer limit also holds for a racer with a missed ring is open for the owner (design Q6). The limits are the owner's of
 2026-10-13 (ADR-0030); this requirement does not raise them. The cues' share is bounded by the reserve the line leaves: at most
 300 packets per second for the worst racer and at most 14,900 in total.
 
 #### Scenario: Shipped course at full race size
 - **WHEN** sixteen racers are spread along the shipped 35-ring map in FULL mode, each sent the line and the cues with their
-  reaches applied
+  reaches applied and no ring missed
 - **THEN** the total packets per second do not exceed 30,000, and no racer is sent more than 2,000 per second
+- **AND** whether the per-racer limit also holds for a racer with a missed ring stays open for the owner (design Q6)
 
 #### Scenario: Cues stay inside the reserve
 - **WHEN** the cues alone are counted for the same sixteen racers, a missed ring counted as still visible and points per ring at 16

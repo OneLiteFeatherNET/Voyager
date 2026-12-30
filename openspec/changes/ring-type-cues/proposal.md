@@ -23,9 +23,10 @@ The owner decided on 2026-12-17 (level C) that the per-ring cue from the old ser
   the ring is and what kind it is before they reach it.
 - The outline follows the ring's shape: a circle, or an oval with its major axis, and it follows the ring's tilt, because
   the points lie in the ring's plane and not in a vertical one.
-- The type decides the look: BOOST, SLOW and CHECKPOINT each get their own cue style. The styles are the old server's
-  choices for these three types (design D3): FLAME, SNOWFLAKE and COMPOSTER. A STANDARD ring has no cue.
-- The cue is sent per racer, like the racing line, and only for rings within 128 blocks of that racer, and not for rings the racer has passed.
+- The type decides the look: BOOST, SLOW and CHECKPOINT each get their own cue style (design D3): FLAME, SNOWFLAKE and
+  HAPPY_VILLAGER. BOOST and SLOW keep the old server's choices; CHECKPOINT stays green, but with a particle that lives long
+  enough to show no gap. A STANDARD ring has no cue.
+- The cue is sent per racer, like the racing line, and only for rings within 120 blocks of that racer, and not for rings the racer has passed.
 - The cue is presentation only. It changes no crossing, score, boost, physics or result.
 - The cue is counted into the packet budget the racing line already has (ADR-0030): the line and the cues together stay
   inside 30,000 packets per second in total and 2,000 for one racer on the shipped 35-ring map.
@@ -46,10 +47,14 @@ combined limit (design D6).
 
 The game director decided the four questions on 2026-12-17 (level B; details in `design.md`):
 
-1. **Look per type.** BOOST `FLAME`, SLOW `SNOWFLAKE`, CHECKPOINT `COMPOSTER`; STANDARD gets no cue; 16 points per ring.
-2. **Visibility distance.** 128 blocks.
+1. **Look per type.** BOOST `FLAME`, SLOW `SNOWFLAKE`, CHECKPOINT `HAPPY_VILLAGER`; STANDARD gets no cue; 16 points per ring.
+2. **Visibility distance.** 120 blocks.
 3. **Passed rings.** Hidden, no fade. A missed ring stays visible until passed.
 4. **BONUS.** Not part of this change; it is a new mechanic and gets its own proposal.
+
+The implementation (PR #449) changed two of these answers, decided by the game director on 2026-12-30 (level B):
+`COMPOSTER` lives only 3 to 7 ticks and would blink, and at 128 blocks the line and the cues together broke the per-racer
+packet limit. One budget question, the racer with a missed ring, is open for the owner (design Q6).
 
 Only `blue_and_red` has BOOST rings, so on the other three shipped maps a racer sees CHECKPOINT cues only.
 
