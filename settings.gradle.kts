@@ -15,7 +15,7 @@ dependencyResolutionManagement {
             version("plugin-yml", "0.6.0")
 
             // OneLiteFeather Libraries (via aonyx-bom)
-            version("aonyx-bom", "0.8.10")
+            version("aonyx-bom", "0.9.0")
             library("aonyx.bom", "net.onelitefeather", "aonyx-bom").versionRef("aonyx-bom")
             // net.minestom:testing, for the rebuild. No OneLiteFeather BOM manages it, so it is pinned to the Minestom version
             // the aonyx-bom resolves (check with dependencyInsight on :voyager:platform runtimeClasspath). Move it with the BOM.
